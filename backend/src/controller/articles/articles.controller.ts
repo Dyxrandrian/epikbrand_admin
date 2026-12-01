@@ -26,6 +26,7 @@ import type { AuthenticatedUser } from '../../security/index.js';
 import { ArticleVersionService } from '../../services/articles/article-version.service.js';
 import { ArticleService } from '../../services/articles/article.service.js';
 import { contentDisposition } from '../../services/files/file-name.js';
+import { TrackView } from '../../interceptors/track-view.decorator.js';
 
 const MANAGERS = [UserRole.ADMIN, UserRole.MANAGER] as const;
 
@@ -54,6 +55,7 @@ export class ArticlesController {
     return this.articles.create(user, dto);
   }
 
+  @TrackView('article')
   @Get(':id')
   get(@CurrentUser() viewer: AuthenticatedUser, @Param('id', uuidPipe('id')) id: string) {
     return this.articles.get(viewer, id);

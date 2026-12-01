@@ -1,7 +1,7 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, ManyToOne, JoinColumn, Index } from 'typeorm';
 import type { Company } from './company.entity.js';
 import type { User } from './user.entity.js';
-
+@Index('idx_audit_user_created', { synchronize: false })
 @Index('idx_audit_company_created', ['companyId', 'createdAt'])
 @Index('idx_audit_entity', ['companyId', 'entityType', 'entityId'])
 @Entity('audit_logs')

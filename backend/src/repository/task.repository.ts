@@ -13,7 +13,8 @@ import {
 } from '../exceptions/index.js';
 import { ArchivableTenantRepository } from './archivable-tenant.repository.js';
 import type { ArchiveFilter } from './archivable-tenant.repository.js';
-import { applyIndexedWordSearch } from './search.js';
+import { applyIndexedWordSearch, applySummaryQuery } from './search.js';
+import { TaskSummary, SummaryOptions } from './summaries.js';
 
 const POSITION_STEP = 1000;
 const MIN_POSITION_GAP = 0.000001;
@@ -705,5 +706,28 @@ export class TaskRepository extends ArchivableTenantRepository<Task> {
       [companyId, taskId],
     );
     return rows.map((row) => row.user_id);
+  }
+
+  /** Même visibilité que les listes de tâches (restrictToVisible). */
+  async summaries(
+    companyId: string,
+    viewer: TaskViewer,
+    options: SummaryOptions,
+  ): Promise<TaskSummary[]> {
+    const qb = this.scoped(companyId)
+      .select('task.id', 'id')
+      .addSelect('task.title', 'title')
+      .addSelect('task.status', 'status')
+      .addSelect('task.priority', 'priority')
+      .leftJoin('task.project', 'inc_project')
+      .addSelect('inc_project.title', 'projectTitle');
+    this.restrictToVisible(qb, viewer);
+    applySummaryQuery(
+      qb, 'task', options,
+      [{ sql: '"task"."title"' }], // index idx_search_tasks
+      '"task"."title"',
+      'task.createdAt',
+    );
+    return qb.getRawMany<TaskSummary>();
   }
 }

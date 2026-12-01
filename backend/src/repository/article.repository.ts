@@ -6,8 +6,9 @@ import { AgencyArticle } from '../entities/agency-article.entity.js';
 import { ResourceNotFoundException } from '../exceptions/index.js';
 import { ArchivableTenantRepository } from './archivable-tenant.repository.js';
 import type { ArchiveFilter } from './archivable-tenant.repository.js';
-import { escapeLike, searchWords } from './search.js';
+import { applySummaryQuery, escapeLike, searchWords } from './search.js';
 import type { UpdateChanges } from './tenant.repository.js';
+import { ArticleSummary, SummaryOptions } from './summaries.js';
 
 export interface ArticleFilters {
   sectionId?: string;
@@ -200,5 +201,21 @@ export class ArticleRepository extends ArchivableTenantRepository<AgencyArticle>
       version,
       changes as unknown as UpdateChanges<AgencyArticle>,
     );
+  }
+
+  /** Articles actifs ; le contenu n'est jamais chargé (texte brut indexé dans search_text). */
+  async summaries(companyId: string, options: SummaryOptions): Promise<ArticleSummary[]> {
+    const qb = this.scoped(companyId)
+      .select('article.id', 'id')
+      .addSelect('article.title', 'title')
+      .leftJoin('article.section', 'inc_section')
+      .addSelect('inc_section.name', 'sectionName');
+    applySummaryQuery(
+      qb, 'article', options,
+      [{ sql: '"article"."title"' }, { sql: '"article"."search_text"' }],
+      '"article"."title"',
+      'article.updatedAt',
+    );
+    return qb.getRawMany<ArticleSummary>();
   }
 }

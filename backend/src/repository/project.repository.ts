@@ -8,7 +8,8 @@ import { ProjectStatus } from '../enums/app.enums.js';
 import { ResourceNotFoundException } from '../exceptions/index.js';
 import { ArchivableTenantRepository } from './archivable-tenant.repository.js';
 import type { ArchiveFilter } from './archivable-tenant.repository.js';
-import { applyIndexedWordSearch } from './search.js';
+import { applyIndexedWordSearch, applySummaryQuery } from './search.js';
+import type { ProjectSummary, SummaryViewer, SummaryOptions } from './summaries.js';
 
 export interface TaskStats {
   total: number;
@@ -359,5 +360,34 @@ export class ProjectRepository extends ArchivableTenantRepository<Project> {
     );
 
     return inserted.length;
+  }
+
+  /** Un collaborateur ne voit que les projets où il est assigné à une tâche active. */
+  async summaries(
+    companyId: string,
+    viewer: SummaryViewer,
+    options: SummaryOptions,
+  ): Promise<ProjectSummary[]> {
+    const qb = this.scoped(companyId)
+      .select('project.id', 'id')
+      .addSelect('project.title', 'title')
+      .addSelect('project.status', 'status')
+      .leftJoin('project.client', 'inc_client')
+      .addSelect('inc_client.companyName', 'clientName');
+    if (!viewer.privileged) {
+      qb.andWhere(
+        `EXISTS (SELECT 1 FROM tasks t JOIN task_assignees ta ON ta.task_id = t.id
+                  WHERE t.company_id = "project"."company_id" AND t.project_id = "project"."id"
+                    AND t.archived_at IS NULL AND ta.user_id = :sumViewer)`,
+        { sumViewer: viewer.id },
+      );
+    }
+    applySummaryQuery(
+      qb, 'project', options,
+      [{ sql: '"project"."title"' }], // index idx_search_projects
+      '"project"."title"',
+      'project.createdAt',
+    );
+    return qb.getRawMany<ProjectSummary>();
   }
 }

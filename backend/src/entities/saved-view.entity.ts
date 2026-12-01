@@ -1,7 +1,15 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, ManyToOne, JoinColumn, Index, Check } from 'typeorm';
 import type { Company } from './company.entity.js';
 import type { User } from './user.entity.js';
+import type { SavedViewResource } from '../enums/shortcut.enums.js';
 
+@Check('chk_saved_view_resource', `"resource" IN ('tasks', 'projects', 'clients', 'invoices', 'expenses', 'articles')`)
+@Check('chk_saved_view_name', `btrim("name") <> ''`)
+@Check('chk_saved_view_config', `jsonb_typeof("config") = 'object'`)
+@Index('uq_saved_views_name', { synchronize: false })
+@Index('uq_saved_views_default', { synchronize: false })
+@Index('idx_saved_views_shared', { synchronize: false })
+@Index('idx_saved_views_owner', { synchronize: false })
 @Entity('saved_views')
 export class SavedView {
   @PrimaryGeneratedColumn('uuid')
@@ -15,7 +23,7 @@ export class SavedView {
 
   /** tasks, invoices, expenses, ... */
   @Column({ type: 'varchar', length: 30 })
-  resource: string;
+  resource: SavedViewResource;
 
   @Column({ type: 'varchar', length: 100 })
   name: string;

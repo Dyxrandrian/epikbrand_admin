@@ -10,9 +10,10 @@ import { InvoiceDocumentType, InvoicePaymentStatus } from '../enums/app.enums.js
 import { ResourceNotFoundException } from '../exceptions/index.js';
 import { DEFAULT_PREFIX, formatDocumentNumber } from '../services/invoices/invoice-rules.js';
 import type { ItemRow } from '../services/invoices/invoice-rules.js';
-import { escapeLike, searchWords } from './search.js';
+import { applySummaryQuery, escapeLike, searchWords } from './search.js';
 import type { UpdateChanges } from './tenant.repository.js';
 import { VersionedTenantRepository } from './versioned-tenant.repository.js';
+import { InvoiceSummary, SummaryOptions } from './summaries.js';
 
 export interface InvoiceFilters {
   types?: InvoiceDocumentType[];
@@ -266,5 +267,28 @@ export class InvoiceRepository extends VersionedTenantRepository<Invoice> {
       .orderBy('invoice.createdAt', 'ASC')
       .addOrderBy('invoice.id', 'ASC')
       .getMany();
+  }
+
+  /** Admin et manager uniquement (le service ne l'appelle pas pour un collaborateur). */
+  async summaries(companyId: string, options: SummaryOptions): Promise<InvoiceSummary[]> {
+    const qb = this.scoped(companyId)
+      .select('invoice.id', 'id')
+      .addSelect('invoice.invoiceNumber', 'invoiceNumber')
+      .addSelect('invoice.type', 'type')
+      .addSelect('invoice.status', 'status')
+      .addSelect('invoice.totalTtc', 'totalTtc')
+      .addSelect('invoice.currency', 'currency')
+      .leftJoin('invoice.client', 'client')
+      .addSelect('client.companyName', 'clientName');
+    applySummaryQuery(
+      qb, 'invoice', options,
+      [
+        { sql: '"invoice"."invoice_number"', unaccent: false, fuzzy: false }, // index idx_search_invoice_number
+        { sql: '"client"."company_name"' },
+      ],
+      'COALESCE("invoice"."invoice_number", "client"."company_name")',
+      'invoice.createdAt',
+    );
+    return qb.getRawMany<InvoiceSummary>();
   }
 }

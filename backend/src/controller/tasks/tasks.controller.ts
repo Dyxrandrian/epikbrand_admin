@@ -29,6 +29,7 @@ import { CurrentUser, RateLimit, Roles } from '../../security/index.js';
 import type { AuthenticatedUser } from '../../security/index.js';
 import { TaskAssignmentService } from '../../services/tasks/task-assignment.service.js';
 import { TaskService } from '../../services/tasks/task.service.js';
+import { TrackView } from '../../interceptors/track-view.decorator.js';
 
 const MANAGERS = [UserRole.ADMIN, UserRole.MANAGER] as const;
 
@@ -76,7 +77,7 @@ export class TasksController {
   }
 
   // ----- Une tâche -----
-
+  @TrackView('task')
   @Get(':id')
   get(@CurrentUser() viewer: AuthenticatedUser, @Param('id', uuidPipe('id')) id: string) {
     return this.tasks.get(viewer, id);

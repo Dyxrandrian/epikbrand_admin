@@ -1,6 +1,7 @@
-import { Entity, PrimaryColumn, Column, UpdateDateColumn, OneToOne, JoinColumn } from 'typeorm';
+import { Entity, PrimaryColumn, Column, UpdateDateColumn, OneToOne, JoinColumn, Check } from 'typeorm';
 import type { User } from './user.entity.js';
 
+@Check('chk_user_shortcuts_object', `jsonb_typeof("shortcuts") = 'object'`)
 @Entity('user_preferences')
 export class UserPreferences {
   @PrimaryColumn({ name: 'user_id', type: 'uuid' })

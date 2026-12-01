@@ -10,6 +10,7 @@ import { CurrentUser, RateLimit, Roles } from '../../security/index.js';
 import type { AuthenticatedUser } from '../../security/index.js';
 import { InvoiceService } from '../../services/invoices/invoice.service.js';
 import { Idempotent } from '../../interceptors/idempotent.decorator.js';
+import { TrackView } from '../../interceptors/track-view.decorator.js';
 
 // Facturation : admin et manager. Un collaborateur n'a accès à rien pour l'instant.
 @Roles(UserRole.ADMIN, UserRole.MANAGER)
@@ -29,6 +30,7 @@ export class InvoicesController {
     return this.invoices.create(user, dto);
   }
 
+  @TrackView('invoice')
   @Get(':id')
   get(@CurrentUser() user: AuthenticatedUser, @Param('id', uuidPipe('id')) id: string) {
     return this.invoices.get(user, id);

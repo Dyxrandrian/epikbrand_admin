@@ -10,6 +10,7 @@ import { UserRole } from '../../enums/app.enums.js';
 import { CurrentUser, Roles } from '../../security/index.js';
 import type { AuthenticatedUser } from '../../security/index.js';
 import { ClientService } from '../../services/clients/client.service.js';
+import { TrackView } from '../../interceptors/track-view.decorator.js';
 
 const MANAGERS = [UserRole.ADMIN, UserRole.MANAGER] as const;
 
@@ -32,6 +33,7 @@ export class ClientsController {
     return this.clients.create(user, dto, query.force === true);
   }
 
+  @TrackView('client')
   @Get(':id')
   get(@CurrentUser() viewer: AuthenticatedUser, @Param('id', uuidPipe('id')) id: string) {
     return this.clients.get(viewer, id);

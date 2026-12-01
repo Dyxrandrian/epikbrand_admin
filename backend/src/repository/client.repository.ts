@@ -6,7 +6,8 @@ import { Client } from '../entities/client.entity.js';
 import { ResourceNotFoundException } from '../exceptions/index.js';
 import { ArchivableTenantRepository } from './archivable-tenant.repository.js';
 import type { ArchiveFilter } from './archivable-tenant.repository.js';
-import { applyWordSearch } from './search.js';
+import { applyWordSearch, applySummaryQuery } from './search.js';
+import type { ClientSummary, SummaryOptions } from './summaries.js';
 
 // Doit être identique à l'expression de l'index idx_search_clients
 const SEARCH_TEXT = `"client"."company_name" || ' ' || coalesce("client"."contact_name", '') || ' ' || coalesce("client"."email", '') || ' ' || coalesce("client"."phone", '')`;
@@ -119,5 +120,27 @@ export class ClientRepository extends ArchivableTenantRepository<Client> {
       [companyId, clientId],
     );
     return rows[0];
+  }
+
+  /** Clients actifs : colonnes minimales, pour la recherche globale et les favoris. */
+  async summaries(companyId: string, options: SummaryOptions): Promise<ClientSummary[]> {
+    const qb = this.scoped(companyId)
+      .select('client.id', 'id')
+      .addSelect('client.companyName', 'companyName')
+      .addSelect('client.contactName', 'contactName')
+      .addSelect('client.email', 'email');
+    applySummaryQuery(
+      qb,
+      'client',
+      options,
+      [
+        { sql: '"client"."company_name"' }, // index idx_search_clients
+        { sql: '"client"."contact_name"' },
+        { sql: '"client"."email"', fuzzy: false },
+      ],
+      '"client"."company_name"',
+      'client.createdAt',
+    );
+    return qb.getRawMany<ClientSummary>();
   }
 }

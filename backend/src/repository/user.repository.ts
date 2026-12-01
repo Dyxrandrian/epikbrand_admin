@@ -5,8 +5,9 @@ import type { SortOrder } from '../dto/index.js';
 import type { UserListQueryDto } from '../dto/users/user-list-query.dto.js';
 import { User } from '../entities/user.entity.js';
 import { UserRole } from '../enums/app.enums.js';
-import { applyWordSearch } from './search.js';
+import { applyWordSearch, applySummaryQuery } from './search.js';
 import { TenantRepository } from './tenant.repository.js';
+import { UserSummary, SummaryViewer, SummaryOptions } from './summaries.js';
 
 const DIRECTORY_TEXT = `"usr"."name" || ' ' || CAST("usr"."email" AS text) || ' ' || coalesce("usr"."job_title", '')`;
 const FULL_TEXT = `${DIRECTORY_TEXT} || ' ' || coalesce("usr"."matricule", '')`;
@@ -95,5 +96,29 @@ export class UserRepository extends TenantRepository<User> {
       [companyId, userId],
     );
     return rows[0].linked;
+  }
+
+  /** Un collaborateur ne trouve que les comptes actifs, sans matricule. */
+  async summaries(
+    companyId: string,
+    viewer: SummaryViewer,
+    options: SummaryOptions,
+  ): Promise<UserSummary[]> {
+    const qb = this.scoped(companyId)
+      .select('usr.id', 'id')
+      .addSelect('usr.name', 'name')
+      .addSelect('usr.email', 'email')
+      .addSelect('usr.jobTitle', 'jobTitle')
+      .addSelect('usr.isActive', 'isActive');
+    if (!viewer.privileged) qb.andWhere('usr.isActive = true');
+
+    const columns = [
+      { sql: '"usr"."name"' },
+      { sql: 'CAST("usr"."email" AS text)', fuzzy: false },
+      { sql: '"usr"."job_title"' },
+      ...(viewer.privileged ? [{ sql: '"usr"."matricule"', fuzzy: false }] : []),
+    ];
+    applySummaryQuery(qb, 'usr', options, columns, '"usr"."name"', 'usr.createdAt');
+    return qb.getRawMany<UserSummary>();
   }
 }

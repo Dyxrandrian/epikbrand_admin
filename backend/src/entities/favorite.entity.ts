@@ -1,6 +1,9 @@
-import { Entity, PrimaryColumn, Column, CreateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, PrimaryColumn, Column, CreateDateColumn, ManyToOne, JoinColumn, Index, Check } from 'typeorm';
 import type { User } from './user.entity.js';
 
+@Check('chk_favorite_type', `"entity_type" IN ('project', 'client', 'task', 'article', 'invoice', 'dashboard')`)
+@Check('chk_favorite_position', '"position" >= 0')
+@Index('idx_favorites_user_position', { synchronize: false })
 @Entity('favorites')
 export class Favorite {
   @PrimaryColumn({ name: 'user_id', type: 'uuid' })

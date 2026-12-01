@@ -13,9 +13,10 @@ import {
   ValidationFailedException,
 } from '../exceptions/index.js';
 import type { ExpenseItemRow } from '../services/expenses/expense-rules.js';
-import { escapeLike, searchWords } from './search.js';
+import { applySummaryQuery, escapeLike, searchWords } from './search.js';
 import { TenantRepository } from './tenant.repository.js';
 import type { UpdateChanges } from './tenant.repository.js';
+import { ExpenseSummary, SummaryOptions } from './summaries.js';
 
 export interface ExpenseViewer {
   id: string;
@@ -313,5 +314,26 @@ export class ExpenseRepository extends TenantRepository<Expense> {
         'inc_user.avatarUrl',
       ]);
     }
+  }
+
+  async summaries(
+    companyId: string,
+    viewer: ExpenseViewer,
+    options: SummaryOptions,
+  ): Promise<ExpenseSummary[]> {
+    const qb = this.scoped(companyId)
+      .select('expense.id', 'id')
+      .addSelect('expense.title', 'title')
+      .addSelect('expense.supplierName', 'supplierName')
+      .addSelect('expense.amountTtc', 'amountTtc')
+      .addSelect('expense.status', 'status');
+    this.restrictToOwner(qb, viewer);
+    applySummaryQuery(
+      qb, 'expense', options,
+      [{ sql: '"expense"."title"' }, { sql: '"expense"."supplier_name"' }], // index idx_search_expenses
+      '"expense"."title"',
+      'expense.expenseDate',
+    );
+    return qb.getRawMany<ExpenseSummary>();
   }
 }

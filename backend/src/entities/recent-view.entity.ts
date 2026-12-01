@@ -1,6 +1,8 @@
-import { Entity, PrimaryColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
+import { Entity, PrimaryColumn, Column, ManyToOne, JoinColumn, Index, Check } from 'typeorm';
 import type { User } from './user.entity.js';
 
+@Check('chk_recent_view_type', `"entity_type" IN ('project', 'client', 'task', 'article', 'invoice')`)
+@Index('idx_recent_views_user_viewed', { synchronize: false })
 @Entity('recent_views')
 export class RecentView {
   @PrimaryColumn({ name: 'user_id', type: 'uuid' })

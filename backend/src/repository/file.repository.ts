@@ -9,9 +9,10 @@ import { MediaPurpose } from '../enums/app.enums.js';
 import type { FileCategory } from '../enums/file.enums.js';
 import { ResourceNotFoundException } from '../exceptions/index.js';
 import { mimesForCategory } from '../services/files/file-types.js';
-import { applyWordSearch } from './search.js';
+import { applySummaryQuery, applyWordSearch } from './search.js';
 import type { TaskViewer } from './task.repository.js';
 import { TenantRepository } from './tenant.repository.js';
+import { FileSummary, SummaryOptions } from './summaries.js';
 
 export type ParentKind = 'task' | 'project' | 'article';
 export type ImageKind = 'logo' | 'cover';
@@ -282,5 +283,33 @@ export class FileRepository extends TenantRepository<MediaAttachment> {
         [this.requireCompanyId(companyId), url],
       );
     return rows[0] ?? null;
+  }
+
+  /** Pièces jointes et reçus accessibles à ce lecteur (mêmes règles que le téléchargement). */
+  async summaries(
+    companyId: string,
+    viewer: TaskViewer,
+    options: SummaryOptions,
+  ): Promise<FileSummary[]> {
+    const qb = this.scoped(companyId)
+      .select('file.id', 'id')
+      .addSelect('file.fileName', 'fileName')
+      .addSelect('file.fileType', 'fileType')
+      .addSelect('file.fileSize', 'fileSize')
+      .addSelect('file.purpose', 'purpose')
+      .addSelect('file.taskId', 'taskId')
+      .addSelect('file.projectId', 'projectId')
+      .addSelect('file.articleId', 'articleId')
+      .andWhere('file.purpose IN (:...sumPurposes)', {
+        sumPurposes: [MediaPurpose.ATTACHMENT, MediaPurpose.RECEIPT],
+      });
+    this.restrictToAccessible(qb, viewer);
+    applySummaryQuery(
+      qb, 'file', options,
+      [{ sql: '"file"."file_name"' }],
+      '"file"."file_name"',
+      'file.createdAt',
+    );
+    return qb.getRawMany<FileSummary>();
   }
 }
