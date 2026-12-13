@@ -10,6 +10,10 @@ import {
   validationExceptionFactory,
 } from './exceptions/index.js';
 import { ResponseInterceptor } from './interceptors/response.interceptor.js';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import swaggerUi from 'swagger-ui-express';
+import { parse } from 'yaml';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -25,7 +29,6 @@ async function bootstrap() {
   }
 
   app.setGlobalPrefix(API_PREFIX);
-  app.use(helmet());
 
   const origins = (config.get<string>('CORS_ORIGINS') ?? '')
     .split(',')
@@ -51,6 +54,21 @@ async function bootstrap() {
   app.enableShutdownHooks();
 
   const port = config.get<number>('PORT') ?? 3000;
+
+  if (config.get<string>('API_DOCS_ENABLED') === 'true') {
+    const document = parse(readFileSync(join(process.cwd(), 'docs', 'openapi.yaml'), 'utf8'));
+    app.use(
+      '/api/docs',
+      swaggerUi.serve,
+      swaggerUi.setup(document, {
+        customSiteTitle: 'EpikBrand — API',
+        swaggerOptions: { persistAuthorization: true, displayRequestDuration: true },
+      }),
+    );
+  }
+  
+  app.use(helmet());
+
   await app.listen(port);
   Logger.log(`API démarrée sur http://localhost:${port}/api/v1`, 'Bootstrap');
 }

@@ -9,6 +9,7 @@ import { PurgeOrphanFilesJob } from './purge-orphan-files.job.js';
 import { PurgeTrashJob } from './purge-trash.job.js';
 import { RecurringExpensesJob } from './recurring-expenses.job.js';
 import type { CompanyJob, GlobalJob, ScheduledJob } from './job.types.js';
+import { PeriodicReportsJob } from './periodic-reports.job.js';
 
 @Injectable()
 export class JobRegistry {
@@ -20,6 +21,7 @@ export class JobRegistry {
     recurringExpenses: RecurringExpensesJob,
     dueReminders: DueRemindersJob,
     approvalReminders: ApprovalRemindersJob,
+    periodicReports: PeriodicReportsJob,
     purgeNotifications: PurgeNotificationsJob,
     purgeTrash: PurgeTrashJob,
     purgeOrphanFiles: PurgeOrphanFilesJob,
@@ -31,6 +33,7 @@ export class JobRegistry {
       recurringExpenses,
       dueReminders,
       approvalReminders,
+      periodicReports,
       purgeNotifications,
       purgeTrash,
       purgeOrphanFiles,

@@ -192,7 +192,7 @@ class InvoicePdfRenderer {
     const rightX = M + this.width * 0.6;
     const rightW = this.width * 0.4;
 
-    let ly = M;
+    let ly: number = M; // <-- Add ': number' here
     const logoHeight = this.drawLogo(M, ly);
     if (logoHeight > 0) ly += logoHeight + 10;
 

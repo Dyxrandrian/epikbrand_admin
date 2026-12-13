@@ -33,3 +33,4 @@ export * from './recent-view.repository.js';
 export * from './saved-view.repository.js';
 export * from './shortcut-preferences.repository.js';
 export * from './navigation-counters.repository.js';
+export * from './report-subscription.repository.js';

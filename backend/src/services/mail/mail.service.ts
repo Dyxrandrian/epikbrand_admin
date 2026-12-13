@@ -72,6 +72,24 @@ export class MailService {
     });
   }
 
+  async sendReport(
+    to: string,
+    name: string,
+    subject: string,
+    summary: string,
+    dashboardPath: string,
+  ): Promise<void> {
+    await this.deliver({
+      to,
+      subject,
+      text:
+        `Bonjour ${name},\n\n${summary}\n\n` +
+        `Ouvrir le tableau de bord :\n${this.frontendUrl}${dashboardPath}\n\n` +
+        `Vous recevez ce message car vous êtes abonné aux rapports périodiques ` +
+        `(vous pouvez vous désabonner dans vos préférences).\n`,
+    });
+  }
+
   /** Message libre avec pièce jointe (devis, facture, avoir). Lève une erreur si l'envoi échoue. */
   async sendWithAttachment(
     to: string,

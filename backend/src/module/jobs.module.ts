@@ -19,10 +19,12 @@ import { RecurringExpensesJob } from '../jobs/recurring-expenses.job.js';
 import { JobRunRepository } from '../repository/job-run.repository.js';
 import { CompanyModule } from './company.module.js';
 import { FilesModule } from './files.module.js';
+import { PeriodicReportsJob } from '../jobs/periodic-reports.job.js';
+import { ReportsModule } from './reports.module.js';
 
 // AuditService et NotificationService viennent de modules globaux
 @Module({
-  imports: [TypeOrmModule.forFeature([ScheduledJobRun]), CompanyModule, FilesModule],
+  imports: [TypeOrmModule.forFeature([ScheduledJobRun]), CompanyModule, FilesModule, ReportsModule],
   controllers: [JobsController],
   providers: [
     JobsConfig,
@@ -40,6 +42,7 @@ import { FilesModule } from './files.module.js';
     PurgeOrphanFilesJob,
     PurgeAuditLogsJob,
     PurgeExpiredJob,
+    PeriodicReportsJob,
   ],
 })
 export class JobsModule {}

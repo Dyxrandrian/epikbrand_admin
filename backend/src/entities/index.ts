@@ -40,3 +40,4 @@ export * from './idempotency-key.entity.js';
 export * from './payroll-rule.entity.js';
 export * from './scheduled-job-run.entity.js';
 export * from './import-draft.entity.js';
+export * from './report-subscription.entity.js';

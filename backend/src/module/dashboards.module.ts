@@ -42,5 +42,6 @@ import { ProjectsModule } from './projects.module.js';
     HrDashboardService,
     MyDashboardService,
   ],
+  exports: [MonthlyDashboardService],
 })
-export class DashboardsModule {}
+export class DashboardsModule { }

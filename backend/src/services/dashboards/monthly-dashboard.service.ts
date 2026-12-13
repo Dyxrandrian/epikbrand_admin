@@ -31,7 +31,7 @@ export class MonthlyDashboardService {
     private readonly finance: FinanceDashboardRepository,
     private readonly operations: OperationsDashboardRepository,
     private readonly audit: AuditService,
-  ) {}
+  ) { }
 
   async get(viewer: AuthenticatedUser, query: DashboardQueryDto) {
     const ctx = await this.context.load(viewer.companyId);
@@ -52,6 +52,17 @@ export class MonthlyDashboardService {
       });
     }
     return result;
+  }
+
+  /**
+ * Pour les rapports par e-mail : jamais de salaires, quel que soit le destinataire (l'e-mail n'est
+ * pas un canal sûr pour la paie). Partage le cache des managers.
+ */
+  async snapshot(companyId: string, month?: string) {
+    const ctx = await this.context.load(companyId);
+    const period = resolvePeriod(ctx.today, { month, months: 2 });
+    const key = this.cache.key('monthly', companyId, 'manager', [period.month, period.months]);
+    return this.cache.serve(key, false, () => this.compute(ctx, period, false));
   }
 
   private async compute(ctx: DashboardContext, period: Period, includeSalaries: boolean) {
