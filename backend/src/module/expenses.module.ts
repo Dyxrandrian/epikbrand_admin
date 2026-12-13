@@ -20,6 +20,6 @@ import { ProjectsModule } from './projects.module.js';
   ],
   controllers: [ExpensesController],
   providers: [ExpenseRepository, ExpenseCategoryRepository, ExpenseService],
-  exports: [ExpenseRepository],
+  exports: [ExpenseRepository, ExpenseService],
 })
 export class ExpensesModule {}

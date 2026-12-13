@@ -14,5 +14,6 @@ import { ProjectsModule } from './projects.module.js';
   imports: [TypeOrmModule.forFeature([Client, Interaction]), ProjectsModule],
   controllers: [ClientsController, InteractionsController],
   providers: [ClientRepository, InteractionRepository, ClientService, InteractionService],
+  exports: [ClientService],
 })
 export class CrmModule {}

@@ -12,6 +12,6 @@ import { CompanyModule } from './company.module.js';
   imports: [TypeOrmModule.forFeature([Project, Client]), CompanyModule],
   controllers: [ProjectsController],
   providers: [ProjectRepository, ClientRepository, ProjectService],
-  exports: [ProjectRepository],
+  exports: [ProjectRepository, ProjectService],
 })
 export class ProjectsModule {}

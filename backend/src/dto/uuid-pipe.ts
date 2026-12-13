@@ -3,6 +3,8 @@ import { ValidationFailedException } from '../exceptions/index.js';
 import type { ShortcutEntityType } from '../enums/shortcut.enums.js';
 import { SHORTCUT_ENTITY_TYPES } from '../enums/shortcut.enums.js';
 import type { PipeTransform } from '@nestjs/common';
+import { IMPORT_TYPES } from '../enums/import.enums.js';
+import type { ImportType } from '../enums/import.enums.js'; 
 
 export const uuidPipe = (field: string) =>
   new ParseUUIDPipe({
@@ -32,5 +34,16 @@ export class ShortcutTypePipe implements PipeTransform<string, ShortcutEntityTyp
       ]);
     }
     return value as ShortcutEntityType;
+  }
+}
+
+export class ImportTypePipe implements PipeTransform<string, ImportType> {
+  transform(value: string): ImportType {
+    if (!(IMPORT_TYPES as readonly string[]).includes(value)) {
+      throw new ValidationFailedException([
+        { field: 'type', reason: 'invalidImportType', message: `type doit être l'un de : ${IMPORT_TYPES.join(', ')}.` },
+      ]);
+    }
+    return value as ImportType;
   }
 }

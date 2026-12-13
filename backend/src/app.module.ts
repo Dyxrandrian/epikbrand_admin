@@ -25,6 +25,8 @@ import { JobsModule } from './module/jobs.module.js';
 import { ArticlesModule } from './module/articles.module.js';
 import { DashboardsModule } from './module/dashboards.module.js';
 import { ShortcutsModule } from './module/shortcuts.module.js';
+import { ExportsModule } from './module/exports.module.js';
+import { ImportsModule } from './module/imports.module.js';
 
 @Module({
   imports: [
@@ -53,7 +55,9 @@ import { ShortcutsModule } from './module/shortcuts.module.js';
     JobsModule,
     ArticlesModule,
     DashboardsModule,
-    ShortcutsModule
+    ShortcutsModule,
+    ExportsModule,
+    ImportsModule,
   ],
 })
 export class AppModule {}

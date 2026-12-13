@@ -38,6 +38,6 @@ import { ProjectsModule } from './projects.module.js';
     InvoicePdfService,
     InvoiceSendService,
   ],
-  exports: [InvoiceRepository, InvoicePaymentRepository],
+  exports: [InvoiceRepository, InvoicePaymentRepository, InvoiceService],
 })
 export class InvoicesModule {}

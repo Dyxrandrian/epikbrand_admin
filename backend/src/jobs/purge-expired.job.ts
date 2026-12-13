@@ -29,6 +29,9 @@ const QUERIES: Record<string, string> = {
          OR (r.entity_type = 'task' AND NOT EXISTS (SELECT 1 FROM tasks x WHERE x.id = r.entity_id))
          OR (r.entity_type = 'article' AND NOT EXISTS (SELECT 1 FROM agency_articles x WHERE x.id = r.entity_id))
          OR (r.entity_type = 'invoice' AND NOT EXISTS (SELECT 1 FROM invoices x WHERE x.id = r.entity_id))`,
+  import_drafts: `DELETE FROM import_drafts
+      WHERE (status = 'previewed' AND expires_at < now())
+         OR (status = 'committed' AND committed_at < now() - interval '30 days')`,
 };
 
 async function cleanDirectory(directory: string): Promise<number> {

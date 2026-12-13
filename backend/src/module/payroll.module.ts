@@ -34,6 +34,6 @@ import { FilesModule } from './files.module.js';
     SalaryGenerationService,
     SalaryPdfService,
   ],
-  exports: [SalaryRepository],
+  exports: [SalaryRepository, SalaryService],
 })
 export class PayrollModule {}

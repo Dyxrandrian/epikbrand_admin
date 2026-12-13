@@ -22,6 +22,6 @@ import { ProjectsModule } from './projects.module.js';
     TaskAssignmentService,
     TaskCommentService,
   ],
-  exports: [TaskRepository],
+  exports: [TaskRepository, TaskService],
 })
 export class TasksModule {}

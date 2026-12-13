@@ -23,6 +23,7 @@ export enum AuditAction {
   APPROVE = 'approve',
   REJECT = 'reject',
   RUN = 'run',
+  IMPORT = 'import',
 }
 
 export enum AuditEntityType {
@@ -47,4 +48,5 @@ export enum AuditEntityType {
   TRAINING_REQUEST = 'training_request',
   PAYROLL_RULE = 'payroll_rule',
   SCHEDULED_JOB = 'scheduled_job',
+  IMPORT_BATCH = 'import',
 }
