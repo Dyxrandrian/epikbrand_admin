@@ -1,0 +1,21 @@
+import { useTranslation } from 'react-i18next';
+import { useTheme } from '@/theme/use-theme';
+
+const SRC = {
+  light: '/brand/tupleo_logo_transparent.svg',
+  dark: '/brand/tupleo_logo_sidebar.svg',
+  icon: '/brand/tupleo_icone.svg',
+} as const;
+
+interface LogoProps {
+  variant?: 'full' | 'icon' | 'sidebar';
+  className?: string;
+}
+
+export function Logo({ variant = 'full', className }: LogoProps) {
+  const { t } = useTranslation();
+  const { resolvedTheme } = useTheme();
+  const src =
+    variant === 'icon' ? SRC.icon : variant === 'sidebar' || resolvedTheme === 'dark' ? SRC.dark : SRC.light;
+  return <img src={src} alt={t('appName')} className={className} draggable={false} />;
+}

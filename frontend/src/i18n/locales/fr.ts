@@ -1,0 +1,32 @@
+export const fr = {
+  common: {
+    appName: 'Tupleo',
+    tagline: 'Le pilotage d’entreprise, structuré',
+    actions: { retry: 'Réessayer', reload: 'Recharger la page', save: 'Enregistrer', cancel: 'Annuler' },
+    states: { loading: 'Chargement…', empty: 'Rien à afficher pour le moment.', error: 'Une erreur est survenue.' },
+    theme: { label: 'Thème', system: 'Système', light: 'Clair', dark: 'Sombre' },
+    errorPage: {
+      title: 'Quelque chose s’est mal passé',
+      description: 'Une erreur inattendue a interrompu l’affichage. Vos données n’ont pas été modifiées.',
+      detail: 'Détail technique',
+    },
+    preview: {
+      title: 'Charte Tupleo : page de contrôle',
+      intro: 'Page provisoire pour vérifier les couleurs, la typographie et les thèmes.',
+      colors: 'Couleurs',
+      buttons: 'Boutons',
+      field: 'Champ de saisie',
+      fieldPlaceholder: 'Nom du client',
+      statuses: 'Statuts',
+      paid: 'Payé',
+      pending: 'En attente',
+      late: 'En retard',
+      numbers: 'Chiffres alignés',
+      client: 'Client',
+      amount: 'Montant',
+      status: 'Statut',
+      loading: 'Chargement',
+      errorTest: 'Provoquer une erreur (test)',
+    },
+  },
+} as const;
