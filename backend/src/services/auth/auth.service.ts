@@ -5,7 +5,6 @@ import { seedCompanyDefaults } from '../../database/seeds/company-defaults.js';
 import { UserTokenService } from './user-token.service.js';
 import type {
   LoginDto,
-  RefreshTokenDto,
   RegisterCompanyDto,
   VerifyEmailDto,
 } from '../../dto/auth/index.js';
@@ -200,12 +199,12 @@ export class AuthService {
     return { ...tokens, user: toAuthUser(user) };
   }
 
-  refresh(dto: RefreshTokenDto, meta: ClientMetadata) {
-    return this.sessions.refresh(dto.refresh_token, meta);
+  refresh(refreshToken: string, meta: ClientMetadata) {
+    return this.sessions.refresh(refreshToken, meta);
   }
 
-  logout(dto: RefreshTokenDto) {
-    return this.sessions.logout(dto.refresh_token);
+  logout(refreshToken: string) {
+    return this.sessions.logout(refreshToken);
   }
 
   logoutAll(userId: string) {

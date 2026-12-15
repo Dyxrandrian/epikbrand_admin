@@ -7,13 +7,20 @@ const REQUIRED = [
   'JWT_ACCESS_SECRET',
 ];
 
-const R2_REQUIRED = ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET'];
+const R2_REQUIRED = [
+  'R2_ACCOUNT_ID',
+  'R2_ACCESS_KEY_ID',
+  'R2_SECRET_ACCESS_KEY',
+  'R2_BUCKET',
+];
 const SMTP_REQUIRED = ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS'];
 
 export function validateEnv(env: Record<string, unknown>) {
   const missing = REQUIRED.filter((key) => !env[key]);
   if (missing.length > 0) {
-    throw new Error(`Variables d'environnement manquantes : ${missing.join(', ')}`);
+    throw new Error(
+      `Variables d'environnement manquantes : ${missing.join(', ')}`,
+    );
   }
 
   const secret = String(env.JWT_ACCESS_SECRET);
@@ -43,19 +50,57 @@ export function validateEnv(env: Record<string, unknown>) {
     }
   }
 
-  const runAt = env.JOBS_RUN_AT;
-  if (runAt !== undefined && runAt !== '' && !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(runAt))) {
-    throw new Error('JOBS_RUN_AT doit être une heure au format HH:MM (exemple : 06:00).');
+  const sameSite = String(env.REFRESH_COOKIE_SAMESITE || 'strict');
+  if (!['strict', 'lax', 'none'].includes(sameSite)) {
+    throw new Error(
+      'REFRESH_COOKIE_SAMESITE doit valoir « strict », « lax » ou « none ».',
+    );
   }
-  for (const key of ['TRASH_RETENTION_DAYS', 'NOTIFICATION_RETENTION_DAYS', 'AUDIT_RETENTION_DAYS']) {
+  const cookieSecure = env.REFRESH_COOKIE_SECURE;
+  if (
+    cookieSecure !== undefined &&
+    cookieSecure !== '' &&
+    cookieSecure !== 'true' &&
+    cookieSecure !== 'false'
+  ) {
+    throw new Error('REFRESH_COOKIE_SECURE doit valoir « true » ou « false ».');
+  }
+  const secureEffective = cookieSecure
+    ? cookieSecure === 'true'
+    : env.NODE_ENV === 'production';
+  if (sameSite === 'none' && !secureEffective) {
+    throw new Error(
+      'REFRESH_COOKIE_SAMESITE=none exige un cookie sécurisé (REFRESH_COOKIE_SECURE=true).',
+    );
+  }
+
+  const runAt = env.JOBS_RUN_AT;
+  if (
+    runAt !== undefined &&
+    runAt !== '' &&
+    !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(runAt))
+  ) {
+    throw new Error(
+      'JOBS_RUN_AT doit être une heure au format HH:MM (exemple : 06:00).',
+    );
+  }
+  for (const key of [
+    'TRASH_RETENTION_DAYS',
+    'NOTIFICATION_RETENTION_DAYS',
+    'AUDIT_RETENTION_DAYS',
+  ]) {
     const value = env[key];
     if (value !== undefined && value !== '' && !/^\d+$/.test(String(value))) {
-      throw new Error(`${key} doit être un nombre entier de jours (0 pour désactiver).`);
+      throw new Error(
+        `${key} doit être un nombre entier de jours (0 pour désactiver).`,
+      );
     }
   }
   const ttl = env.DASHBOARD_CACHE_TTL_SECONDS;
   if (ttl !== undefined && ttl !== '' && !/^\d+$/.test(String(ttl))) {
-    throw new Error('DASHBOARD_CACHE_TTL_SECONDS doit être un nombre entier de secondes (0 pour désactiver).');
+    throw new Error(
+      'DASHBOARD_CACHE_TTL_SECONDS doit être un nombre entier de secondes (0 pour désactiver).',
+    );
   }
 
   return env;

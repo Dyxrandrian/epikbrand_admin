@@ -1,5 +1,11 @@
-import { DesignPreview } from '@/pages/design-preview';
+import { RouterProvider } from '@tanstack/react-router';
+import { SessionGate } from '@/features/auth/session-gate';
+import { router } from './router';
 
 export function App() {
-  return <DesignPreview />;
+  return (
+    <SessionGate>
+      <RouterProvider router={router} />
+    </SessionGate>
+  );
 }

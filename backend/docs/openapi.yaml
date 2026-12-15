@@ -325,6 +325,8 @@ paths:
       description: |-
         Verrouillage temporaire après 5 échecs en 15 minutes (429).
 
+        Le jeton de rafraîchissement n'est **jamais** dans le corps : il est posé dans le cookie httpOnly `epikbrand_rt` (chemin `/api/v1/auth`). Le client doit envoyer ses requêtes `/auth/*` avec `credentials: 'include'`.
+
         **Accès** : route publique (sans jeton).
         **Limite** : 10 requête(s) par 60 s et par adresse IP.
       requestBody:
@@ -335,15 +337,14 @@ paths:
               $ref: '#/components/schemas/LoginDto'
       responses:
         '200':
-          description: Succès.
+          description: Succès. En-tête `Set-Cookie` avec le jeton de rafraîchissement.
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   data:
-                    type: object
-                    additionalProperties: true
+                    $ref: '#/components/schemas/SessionTokens'
                 required:
                 - data
         '400':
@@ -370,14 +371,10 @@ paths:
       summary: Se déconnecter (session courante)
       operationId: postAuthLogout
       description: |-
+        Lit le jeton dans le cookie httpOnly `epikbrand_rt`, révoque la session et efface le cookie. Sans corps.
+
         **Accès** : route publique (sans jeton).
         **Limite** : 30 requête(s) par 60 s et par adresse IP.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RefreshTokenDto'
       responses:
         '204':
           description: Aucun contenu.
@@ -429,27 +426,24 @@ paths:
       description: |-
         Rotation du jeton de rafraîchissement. Le rejeu d'un ancien jeton révoque toute la famille de sessions.
 
+        Le jeton est lu dans le cookie httpOnly `epikbrand_rt` (requête sans corps, `credentials: 'include'`) et le nouveau jeton est reposé dans ce cookie. Cookie absent ou refusé : **401** et cookie effacé.
+
         **Accès** : route publique (sans jeton).
         **Limite** : 30 requête(s) par 60 s et par adresse IP.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RefreshTokenDto'
       responses:
         '200':
-          description: Succès.
+          description: Succès. En-tête `Set-Cookie` avec le nouveau jeton de rafraîchissement.
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   data:
-                    type: object
-                    additionalProperties: true
+                    $ref: '#/components/schemas/SessionTokens'
                 required:
                 - data
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '400':
           $ref: '#/components/responses/BadRequest'
         '409':
@@ -13352,15 +13346,31 @@ components:
       required:
       - file
       additionalProperties: false
-    RefreshTokenDto:
+    SessionTokens:
       type: object
+      description: Jetons d'une session. Le jeton de rafraîchissement est dans le cookie httpOnly, pas ici.
       properties:
-        refresh_token:
+        access_token:
           type: string
-          maxLength: 200
+        token_type:
+          type: string
+          enum:
+          - Bearer
+        expires_in:
+          type: integer
+          description: Durée de validité du jeton d'accès, en secondes.
+        session_id:
+          type: string
+          format: uuid
+        user:
+          type: object
+          additionalProperties: true
+          description: Présent sur /auth/login seulement.
       required:
-      - refresh_token
-      additionalProperties: false
+      - access_token
+      - token_type
+      - expires_in
+      - session_id
     RegisterCompanyDto:
       type: object
       properties:

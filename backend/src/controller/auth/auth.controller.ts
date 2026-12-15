@@ -6,14 +6,16 @@ import {
   HttpCode,
   Param,
   Post,
+  Req,
+  Res,
 } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import {
   AcceptInvitationDto,
   ChangePasswordDto,
   EmailDto,
   InviteUserDto,
   LoginDto,
-  RefreshTokenDto,
   RegisterCompanyDto,
   ResetPasswordDto,
   VerifyEmailDto,
@@ -27,10 +29,16 @@ import {
   RateLimit,
   Roles,
 } from '../../security/index.js';
-import type { AuthenticatedUser, ClientMetadata } from '../../security/index.js';
+import type {
+  AuthenticatedUser,
+  ClientMetadata,
+} from '../../security/index.js';
 import { AccountService } from '../../services/auth/account.service.js';
 import { AuthService } from '../../services/auth/auth.service.js';
 import { InvitationService } from '../../services/auth/invitation.service.js';
+import { RefreshCookieService } from '../../services/auth/refresh-cookie.service.js';
+import type { SessionTokens } from '../../services/auth/session.service.js';
+import { NotAuthenticatedException } from '../../exceptions/index.js';
 
 @Controller('auth')
 export class AuthController {
@@ -38,7 +46,18 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly account: AccountService,
     private readonly invitations: InvitationService,
+    private readonly refreshCookie: RefreshCookieService,
   ) {}
+
+  /** Le jeton de rafraîchissement part dans le cookie httpOnly, jamais dans le corps de la réponse. */
+  private withCookie<T extends SessionTokens>(
+    response: Response,
+    tokens: T,
+  ): Omit<T, 'refresh_token'> {
+    const { refresh_token: refreshToken, ...body } = tokens;
+    this.refreshCookie.set(response, refreshToken);
+    return body;
+  }
 
   // ---------- Publiques ----------
 
@@ -69,24 +88,49 @@ export class AuthController {
   @RateLimit({ limit: 10, windowSeconds: 60 })
   @HttpCode(200)
   @Post('login')
-  login(@Body() dto: LoginDto, @ClientMeta() meta: ClientMetadata) {
-    return this.auth.login(dto, meta);
+  async login(
+    @Body() dto: LoginDto,
+    @ClientMeta() meta: ClientMetadata,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return this.withCookie(response, await this.auth.login(dto, meta));
   }
 
   @Public()
   @RateLimit({ limit: 30, windowSeconds: 60 })
   @HttpCode(200)
   @Post('refresh')
-  refresh(@Body() dto: RefreshTokenDto, @ClientMeta() meta: ClientMetadata) {
-    return this.auth.refresh(dto, meta);
+  async refresh(
+    @Req() request: Request,
+    @ClientMeta() meta: ClientMetadata,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const token = this.refreshCookie.read(request);
+    try {
+      if (!token)
+        throw new NotAuthenticatedException(
+          'Session invalide, veuillez vous reconnecter.',
+        );
+      return this.withCookie(response, await this.auth.refresh(token, meta));
+    } catch (error) {
+      // Jeton refusé : on efface le cookie. Une panne (5xx) le laisse en place pour un nouvel essai.
+      if (error instanceof NotAuthenticatedException)
+        this.refreshCookie.clear(response);
+      throw error;
+    }
   }
 
   @Public()
   @RateLimit({ limit: 30, windowSeconds: 60 })
   @HttpCode(204)
   @Post('logout')
-  logout(@Body() dto: RefreshTokenDto) {
-    return this.auth.logout(dto);
+  async logout(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const token = this.refreshCookie.read(request);
+    this.refreshCookie.clear(response);
+    if (token) await this.auth.logout(token);
   }
 
   @Public()
@@ -117,14 +161,21 @@ export class AuthController {
 
   @HttpCode(204)
   @Post('logout-all')
-  logoutAll(@CurrentUser() user: AuthenticatedUser) {
-    return this.auth.logoutAll(user.id);
+  async logoutAll(
+    @CurrentUser() user: AuthenticatedUser,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    this.refreshCookie.clear(response);
+    await this.auth.logoutAll(user.id);
   }
 
   @RateLimit({ limit: 5, windowSeconds: 900, scope: 'user' })
   @HttpCode(200)
   @Post('change-password')
-  changePassword(@CurrentUser() user: AuthenticatedUser, @Body() dto: ChangePasswordDto) {
+  changePassword(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: ChangePasswordDto,
+  ) {
     return this.account.changePassword(user.id, dto);
   }
 

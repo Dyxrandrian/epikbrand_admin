@@ -1,0 +1,1 @@
+En production (F23), si le frontend sur Cloudflare Pages et l'API sont sur des domaines différents, il faudra régler REFRESH_COOKIE_SAMESITE=none et REFRESH_COOKIE_SECURE=true.
