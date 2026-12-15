@@ -11,6 +11,18 @@ export type OperationKey = keyof typeof OPERATION_ROLES;
 const FINE_RULES = {
   /** GET /users : « Admin et manager : fiche complète ; un collaborateur voit l'annuaire » ; filtres role et is_active réservés. */
   'users.full_list': ['admin', 'manager'],
+  /** GET /clients : « Les filtres archived et has_unpaid_invoices sont réservés aux administrateurs et managers » ; fiche d'un client archivé aussi. */
+  'clients.archived': ['admin', 'manager'],
+  /** PATCH et DELETE /interactions/{id} : l'auteur, ou un admin ou manager (InteractionService). */
+  'interactions.any': ['admin', 'manager'],
+  /** DELETE /files/{id} : pièce jointe et reçu supprimables par l'auteur, ou un admin ou manager (FileService.assertCanDelete). */
+  'files.any': ['admin', 'manager'],
+  /** GET /projects : « Un collaborateur ne voit que les projets où il est assigné à une tâche » ; budget, rentabilité et archivés réservés à admin et manager (ProjectService). */
+  'projects.all': ['admin', 'manager'],
+  /** PATCH /tasks/{id} et PATCH /tasks/{id}/move : « Collaborateur : statut et description de ses tâches assignées uniquement » ; titre, priorité, dates, responsables, étiquettes et archivés réservés (TaskService). */
+  'tasks.manage': ['admin', 'manager'],
+  /** DELETE /task-comments/{id} : « Son auteur, ou un admin ». */
+  'task_comments.any': ['admin'],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type FineRule = keyof typeof FINE_RULES;

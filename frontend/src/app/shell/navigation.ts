@@ -7,6 +7,7 @@ import {
   CheckSquare,
   Bell,
   FileText,
+  FolderOpen,
   FolderKanban,
   GraduationCap,
   History,
@@ -68,7 +69,8 @@ export type NavLabel =
   | 'security'
   | 'profile'
   | 'orgChart'
-  | 'configLists';
+  | 'configLists'
+  | 'files';
 export type NavSectionLabel = 'work' | 'finance' | 'team' | 'knowledge' | 'admin';
 
 export const NAV_SECTIONS: readonly NavSection[] = [
@@ -108,6 +110,13 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         icon: FolderKanban,
         operation: 'GET /projects',
         shortcut: 'go_projects',
+      },
+      {
+        id: 'files',
+        to: '/files',
+        label: 'files',
+        icon: FolderOpen,
+        operation: 'GET /files',
       },
       {
         id: 'clients',

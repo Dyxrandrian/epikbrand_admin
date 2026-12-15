@@ -57,6 +57,15 @@ export function CompanyPage() {
                 onChanged={() => company.refetch()}
               />
             </Section>
+            <Section title={t('company.cover')} description={t('company.coverHint')}>
+              <ImageUpload
+                purpose="cover"
+                currentPath={company.data.cover_url}
+                fallback=""
+                disabled={!canEdit}
+                onChanged={() => company.refetch()}
+              />
+            </Section>
             <Section title={t('company.settings')} description={t('company.settingsHint')}>
               <SettingsBlock disabled={!canEdit} />
             </Section>

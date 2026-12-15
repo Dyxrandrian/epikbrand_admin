@@ -51,7 +51,8 @@ export interface DataTableProps<T extends RowData> {
   sort: string | undefined;
   onSortChange: (sort: string | undefined) => void;
   onPageChange: (page: number) => void;
-  onPerPageChange: (perPage: number) => void;
+  /** Absent : nombre de lignes fixe (liste dans une fiche). */
+  onPerPageChange?: (perPage: number) => void;
   rowSelection?: RowSelectionState;
   onRowSelectionChange?: OnChangeFn<RowSelectionState>;
   /** Barre au-dessus du tableau (filtres) ; le menu des colonnes s'y ajoute à droite. */

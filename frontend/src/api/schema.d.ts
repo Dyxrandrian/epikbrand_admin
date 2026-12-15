@@ -4202,6 +4202,8 @@ export interface components {
             /** Format: email */
             email?: string | null;
             phone?: string | null;
+            nif?: string | null;
+            stat?: string | null;
             address?: string | null;
         };
         CreateCreditNoteDto: {
@@ -4661,6 +4663,8 @@ export interface components {
             /** Format: email */
             email?: string | null;
             phone?: string | null;
+            nif?: string | null;
+            stat?: string | null;
             address?: string | null;
         };
         UpdateCompanyDto: {
@@ -4988,6 +4992,8 @@ export interface components {
             email?: string | null;
             phone?: string | null;
             address?: string | null;
+            nif?: string | null;
+            stat?: string | null;
             /** Format: date-time */
             archived_at?: string | null;
             version?: number;
@@ -4995,6 +5001,37 @@ export interface components {
             created_at?: string;
             /** Format: date-time */
             updated_at?: string;
+        };
+        /** @description Fiche client 360° (factures, chiffre d'affaires, solde dû et fichiers viendront avec leurs modules). */
+        ClientDetail: components["schemas"]["Client"] & {
+            /** @description 50 projets au plus. Le budget n'est montré qu'aux admins et managers. */
+            projects?: components["schemas"]["ClientProject"][];
+            /** @description Les 10 dernières interactions. */
+            recent_interactions?: components["schemas"]["Interaction"][];
+            stats?: {
+                projects_count?: number;
+                interactions_count?: number;
+                /** Format: date-time */
+                last_interaction_at?: string | null;
+            };
+        };
+        ClientProject: {
+            /** Format: uuid */
+            id?: string;
+            title?: string;
+            status?: string;
+            /** Format: date */
+            deadline?: string | null;
+            /** @description Admin et manager seulement. */
+            budget_ht?: number | null;
+        };
+        /** @description Élément de `error.meta.duplicates` d'une réponse 409 POSSIBLE_DUPLICATE. */
+        ClientDuplicate: {
+            /** Format: uuid */
+            id?: string;
+            company_name?: string;
+            email?: string | null;
+            archived?: boolean;
         };
         CompanyProfile: {
             /** Format: uuid */
@@ -5537,7 +5574,7 @@ export interface components {
             is_overdue?: boolean;
             budget_ht?: number | null;
             progress?: number | null;
-            tasks_summary?: string | null;
+            tasks_summary?: components["schemas"]["TaskStats"];
             client?: {
                 [key: string]: unknown;
             };
@@ -5549,12 +5586,30 @@ export interface components {
             /** Format: date-time */
             updated_at?: string;
         };
+        /** @description Rentabilité d'un projet (admin et manager), montants dans la devise de l'entreprise. */
+        ProjectProfitability: {
+            budget_ht?: number | null;
+            invoiced_ht?: number;
+            invoiced_ttc?: number;
+            collected_ttc?: number;
+            expenses_ht?: number;
+            margin_ht?: number;
+            /** @description Marge sur le facturé HT, en % (0 à 100). */
+            margin_percent?: number | null;
+            /** @description Dépenses sur budget, en % (0 à 100). */
+            budget_consumed_percent?: number | null;
+        };
+        /** @description Nombre de tâches par statut. */
+        TaskStats: {
+            total?: number;
+            todo?: number;
+            in_progress?: number;
+            review?: number;
+            done?: number;
+        };
         ProjectDetail: components["schemas"]["Project"] & {
             team?: components["schemas"]["TeamMember"][];
-            /** @description Budget, facturé, encaissé, dépenses, marge (admin et manager). */
-            profitability?: {
-                [key: string]: unknown;
-            };
+            profitability?: components["schemas"]["ProjectProfitability"];
         };
         Salary: {
             /** Format: uuid */
@@ -5682,39 +5737,103 @@ export interface components {
         };
         Task: {
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** Format: uuid */
-            project_id?: string | null;
+            project_id: string;
             /** Format: uuid */
             parent_task_id?: string | null;
-            title?: string;
+            title: string;
             description?: string | null;
-            status?: string;
-            priority?: string | null;
-            position?: number;
-            /** @description Date ISO 8601. */
+            /** @enum {string} */
+            status: "todo" | "in_progress" | "review" | "done";
+            /** @enum {string|null} */
+            priority?: "low" | "medium" | "high" | "urgent" | null;
+            position: number;
+            /** Format: date-time */
             start_date?: string | null;
-            /** @description Date ISO 8601. */
+            /** Format: date-time */
             end_date?: string | null;
             /** Format: date-time */
             completed_at?: string | null;
-            is_overdue?: boolean;
-            progress?: number | null;
-            subtasks_summary?: string | null;
-            comments_count?: number;
-            assignees?: unknown[];
-            labels?: string | null;
-            project?: {
-                [key: string]: unknown;
-            };
+            is_overdue: boolean;
+            /** @description Pourcentage 0–100 (sous-tâches terminées, sinon 100 si la tâche est terminée). */
+            progress: number;
+            subtasks_summary: components["schemas"]["SubtaskStats"];
+            comments_count: number;
+            assignees: components["schemas"]["TaskPerson"][];
+            labels: components["schemas"]["TaskLabel"][];
+            project?: components["schemas"]["TaskProjectRef"];
             /** Format: date-time */
             archived_at?: string | null;
-            version?: number;
+            version: number;
             created_by?: string | null;
             /** Format: date-time */
             created_at?: string;
             /** Format: date-time */
             updated_at?: string;
+        };
+        TaskPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            avatar_url?: string | null;
+        };
+        TaskLabel: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            color: string;
+        };
+        SubtaskStats: {
+            total: number;
+            done: number;
+        };
+        TaskProjectRef: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+        };
+        TaskDetail: components["schemas"]["Task"] & {
+            subtasks: components["schemas"]["Task"][];
+        };
+        TaskKanban: {
+            /** Format: uuid */
+            project_id: string;
+            columns: {
+                /** @enum {string} */
+                status: "todo" | "in_progress" | "review" | "done";
+                count: number;
+                tasks: components["schemas"]["Task"][];
+            }[];
+        };
+        TaskCalendar: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            projects: {
+                project: components["schemas"]["TaskProjectRef"];
+                tasks: components["schemas"]["Task"][];
+            }[];
+        };
+        TaskMine: {
+            /**
+             * Format: date
+             * @description Aujourd'hui dans le fuseau de l'entreprise.
+             */
+            today: string;
+            groups: {
+                overdue: components["schemas"]["Task"][];
+                today: components["schemas"]["Task"][];
+                this_week: components["schemas"]["Task"][];
+                later: components["schemas"]["Task"][];
+                no_date: components["schemas"]["Task"][];
+                completed: components["schemas"]["Task"][];
+            };
+        };
+        TaskBulkResult: {
+            action: string;
+            affected: number;
         };
         TaskComment: {
             /** Format: uuid */
@@ -5723,11 +5842,10 @@ export interface components {
             task_id?: string | null;
             /** Format: uuid */
             user_id?: string | null;
-            author?: {
-                [key: string]: unknown;
-            } | null;
+            /** @description Absent si non chargé ; null si l'auteur a été supprimé. */
+            author?: components["schemas"]["TaskPerson"] | null;
             content?: string;
-            mentioned_user_ids?: string | null;
+            mentioned_user_ids?: string[];
             is_edited?: boolean;
             /** Format: date-time */
             created_at?: string;
@@ -7670,7 +7788,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["Client"];
+                        data: components["schemas"]["ClientDetail"];
                     };
                 };
             };
@@ -8390,9 +8508,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            [key: string]: unknown;
-                        };
+                        data: components["schemas"]["TaskBulkResult"];
                     };
                 };
             };
@@ -8427,9 +8543,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            [key: string]: unknown;
-                        };
+                        data: components["schemas"]["TaskCalendar"];
                     };
                 };
             };
@@ -8460,9 +8574,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            [key: string]: unknown;
-                        };
+                        data: components["schemas"]["TaskKanban"];
                     };
                 };
             };
@@ -8491,7 +8603,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["Task"][];
+                        data: components["schemas"]["TaskMine"];
                     };
                 };
             };
@@ -8520,7 +8632,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["Task"];
+                        data: components["schemas"]["TaskDetail"];
                     };
                 };
             };
@@ -8621,9 +8733,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            [key: string]: unknown;
-                        };
+                        data: components["schemas"]["Task"];
                     };
                 };
             };
@@ -8724,9 +8834,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            [key: string]: unknown;
-                        };
+                        data: components["schemas"]["Task"];
                     };
                 };
             };
@@ -8762,9 +8870,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            [key: string]: unknown;
-                        };
+                        data: components["schemas"]["Task"];
                     };
                 };
             };

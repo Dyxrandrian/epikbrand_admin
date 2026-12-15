@@ -2477,7 +2477,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    $ref: '#/components/schemas/Client'
+                    $ref: '#/components/schemas/ClientDetail'
                 required:
                 - data
         '401':
@@ -3552,8 +3552,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: object
-                    additionalProperties: true
+                    $ref: '#/components/schemas/TaskBulkResult'
                 required:
                 - data
         '401':
@@ -3621,8 +3620,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: object
-                    additionalProperties: true
+                    $ref: '#/components/schemas/TaskCalendar'
                 required:
                 - data
         '401':
@@ -3685,8 +3683,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: object
-                    additionalProperties: true
+                    $ref: '#/components/schemas/TaskKanban'
                 required:
                 - data
         '401':
@@ -3727,9 +3724,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Task'
+                    $ref: '#/components/schemas/TaskMine'
                 required:
                 - data
         '401':
@@ -3768,7 +3763,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    $ref: '#/components/schemas/Task'
+                    $ref: '#/components/schemas/TaskDetail'
                 required:
                 - data
         '401':
@@ -3910,8 +3905,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: object
-                    additionalProperties: true
+                    $ref: '#/components/schemas/Task'
                 required:
                 - data
         '401':
@@ -4057,8 +4051,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: object
-                    additionalProperties: true
+                    $ref: '#/components/schemas/Task'
                 required:
                 - data
         '401':
@@ -4111,8 +4104,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: object
-                    additionalProperties: true
+                    $ref: '#/components/schemas/Task'
                 required:
                 - data
         '401':
@@ -12432,6 +12424,14 @@ components:
           type: string
           pattern: ^[0-9+()\-.\s]{5,30}$
           nullable: true
+        nif:
+          type: string
+          maxLength: 50
+          nullable: true
+        stat:
+          type: string
+          maxLength: 50
+          nullable: true
         address:
           type: string
           maxLength: 500
@@ -13601,6 +13601,14 @@ components:
           type: string
           pattern: ^[0-9+()\-.\s]{5,30}$
           nullable: true
+        nif:
+          type: string
+          maxLength: 50
+          nullable: true
+        stat:
+          type: string
+          maxLength: 50
+          nullable: true
         address:
           type: string
           maxLength: 500
@@ -14354,6 +14362,12 @@ components:
         address:
           type: string
           nullable: true
+        nif:
+          type: string
+          nullable: true
+        stat:
+          type: string
+          nullable: true
         archived_at:
           type: string
           format: date-time
@@ -14366,6 +14380,65 @@ components:
         updated_at:
           type: string
           format: date-time
+    ClientDetail:
+      description: Fiche client 360° (factures, chiffre d'affaires, solde dû et fichiers viendront avec leurs modules).
+      allOf:
+      - $ref: '#/components/schemas/Client'
+      - type: object
+        properties:
+          projects:
+            type: array
+            description: 50 projets au plus. Le budget n'est montré qu'aux admins et managers.
+            items:
+              $ref: '#/components/schemas/ClientProject'
+          recent_interactions:
+            type: array
+            description: Les 10 dernières interactions.
+            items:
+              $ref: '#/components/schemas/Interaction'
+          stats:
+            type: object
+            properties:
+              projects_count:
+                type: integer
+              interactions_count:
+                type: integer
+              last_interaction_at:
+                type: string
+                format: date-time
+                nullable: true
+    ClientProject:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        status:
+          type: string
+        deadline:
+          type: string
+          format: date
+          nullable: true
+        budget_ht:
+          type: number
+          description: Admin et manager seulement.
+          nullable: true
+    ClientDuplicate:
+      description: Élément de `error.meta.duplicates` d'une réponse 409 POSSIBLE_DUPLICATE.
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        company_name:
+          type: string
+        email:
+          type: string
+          nullable: true
+        archived:
+          type: boolean
     CompanyProfile:
       type: object
       properties:
@@ -15535,8 +15608,7 @@ components:
           type: integer
           nullable: true
         tasks_summary:
-          type: string
-          nullable: true
+          $ref: '#/components/schemas/TaskStats'
         client:
           type: object
           additionalProperties: true
@@ -15552,6 +15624,45 @@ components:
         updated_at:
           type: string
           format: date-time
+    ProjectProfitability:
+      type: object
+      description: Rentabilité d'un projet (admin et manager), montants dans la devise de l'entreprise.
+      properties:
+        budget_ht:
+          type: number
+          nullable: true
+        invoiced_ht:
+          type: number
+        invoiced_ttc:
+          type: number
+        collected_ttc:
+          type: number
+        expenses_ht:
+          type: number
+        margin_ht:
+          type: number
+        margin_percent:
+          type: number
+          nullable: true
+          description: Marge sur le facturé HT, en % (0 à 100).
+        budget_consumed_percent:
+          type: number
+          nullable: true
+          description: Dépenses sur budget, en % (0 à 100).
+    TaskStats:
+      type: object
+      description: Nombre de tâches par statut.
+      properties:
+        total:
+          type: integer
+        todo:
+          type: integer
+        in_progress:
+          type: integer
+        review:
+          type: integer
+        done:
+          type: integer
     ProjectDetail:
       allOf:
       - $ref: '#/components/schemas/Project'
@@ -15562,9 +15673,7 @@ components:
             items:
               $ref: '#/components/schemas/TeamMember'
           profitability:
-            type: object
-            additionalProperties: true
-            description: Budget, facturé, encaissé, dépenses, marge (admin et manager).
+            $ref: '#/components/schemas/ProjectProfitability'
     Salary:
       type: object
       properties:
@@ -15793,6 +15902,19 @@ components:
           type: string
     Task:
       type: object
+      required:
+      - id
+      - project_id
+      - title
+      - status
+      - position
+      - is_overdue
+      - progress
+      - subtasks_summary
+      - comments_count
+      - assignees
+      - labels
+      - version
       properties:
         id:
           type: string
@@ -15800,7 +15922,6 @@ components:
         project_id:
           type: string
           format: uuid
-          nullable: true
         parent_task_id:
           type: string
           format: uuid
@@ -15812,18 +15933,28 @@ components:
           nullable: true
         status:
           type: string
+          enum:
+          - todo
+          - in_progress
+          - review
+          - done
         priority:
           type: string
+          enum:
+          - low
+          - medium
+          - high
+          - urgent
           nullable: true
         position:
           type: integer
         start_date:
           type: string
-          description: Date ISO 8601.
+          format: date-time
           nullable: true
         end_date:
           type: string
-          description: Date ISO 8601.
+          format: date-time
           nullable: true
         completed_at:
           type: string
@@ -15833,21 +15964,21 @@ components:
           type: boolean
         progress:
           type: integer
-          nullable: true
+          description: Pourcentage 0–100 (sous-tâches terminées, sinon 100 si la tâche est terminée).
         subtasks_summary:
-          type: string
-          nullable: true
+          $ref: '#/components/schemas/SubtaskStats'
         comments_count:
           type: integer
         assignees:
           type: array
-          items: {}
+          items:
+            $ref: '#/components/schemas/TaskPerson'
         labels:
-          type: string
-          nullable: true
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskLabel'
         project:
-          type: object
-          additionalProperties: true
+          $ref: '#/components/schemas/TaskProjectRef'
         archived_at:
           type: string
           format: date-time
@@ -15863,6 +15994,178 @@ components:
         updated_at:
           type: string
           format: date-time
+    TaskPerson:
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        avatar_url:
+          type: string
+          nullable: true
+    TaskLabel:
+      type: object
+      required:
+      - id
+      - name
+      - color
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        color:
+          type: string
+    SubtaskStats:
+      type: object
+      required:
+      - total
+      - done
+      properties:
+        total:
+          type: integer
+        done:
+          type: integer
+    TaskProjectRef:
+      type: object
+      required:
+      - id
+      - title
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+    TaskDetail:
+      allOf:
+      - $ref: '#/components/schemas/Task'
+      - type: object
+        required:
+        - subtasks
+        properties:
+          subtasks:
+            type: array
+            items:
+              $ref: '#/components/schemas/Task'
+    TaskKanban:
+      type: object
+      required:
+      - project_id
+      - columns
+      properties:
+        project_id:
+          type: string
+          format: uuid
+        columns:
+          type: array
+          items:
+            type: object
+            required:
+            - status
+            - count
+            - tasks
+            properties:
+              status:
+                type: string
+                enum:
+                - todo
+                - in_progress
+                - review
+                - done
+              count:
+                type: integer
+              tasks:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+    TaskCalendar:
+      type: object
+      required:
+      - from
+      - to
+      - projects
+      properties:
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+        projects:
+          type: array
+          items:
+            type: object
+            required:
+            - project
+            - tasks
+            properties:
+              project:
+                $ref: '#/components/schemas/TaskProjectRef'
+              tasks:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+    TaskMine:
+      type: object
+      required:
+      - today
+      - groups
+      properties:
+        today:
+          type: string
+          format: date
+          description: Aujourd'hui dans le fuseau de l'entreprise.
+        groups:
+          type: object
+          required:
+          - overdue
+          - today
+          - this_week
+          - later
+          - no_date
+          - completed
+          properties:
+            overdue:
+              type: array
+              items:
+                $ref: '#/components/schemas/Task'
+            today:
+              type: array
+              items:
+                $ref: '#/components/schemas/Task'
+            this_week:
+              type: array
+              items:
+                $ref: '#/components/schemas/Task'
+            later:
+              type: array
+              items:
+                $ref: '#/components/schemas/Task'
+            no_date:
+              type: array
+              items:
+                $ref: '#/components/schemas/Task'
+            completed:
+              type: array
+              items:
+                $ref: '#/components/schemas/Task'
+    TaskBulkResult:
+      type: object
+      required:
+      - action
+      - affected
+      properties:
+        action:
+          type: string
+        affected:
+          type: integer
     TaskComment:
       type: object
       properties:
@@ -15878,14 +16181,17 @@ components:
           format: uuid
           nullable: true
         author:
-          type: object
-          additionalProperties: true
+          allOf:
+          - $ref: '#/components/schemas/TaskPerson'
           nullable: true
+          description: Absent si non chargé ; null si l'auteur a été supprimé.
         content:
           type: string
         mentioned_user_ids:
-          type: string
-          nullable: true
+          type: array
+          items:
+            type: string
+            format: uuid
         is_edited:
           type: boolean
         created_at:

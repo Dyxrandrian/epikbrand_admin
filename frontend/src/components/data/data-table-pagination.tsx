@@ -15,7 +15,8 @@ import { PER_PAGE_OPTIONS } from './list-search';
 interface DataTablePaginationProps {
   meta: PaginationMeta;
   onPageChange: (page: number) => void;
-  onPerPageChange: (perPage: number) => void;
+  /** Absent : pas de choix du nombre de lignes (liste courte, ex. historique d'une fiche). */
+  onPerPageChange?: (perPage: number) => void;
 }
 
 /** Pagination d'après le `meta` du serveur : jamais recalculée à partir des lignes reçues (R3). */
@@ -45,19 +46,26 @@ export function DataTablePagination({
         })}
       </p>
       <div className="flex items-center gap-2">
-        <span className="hidden sm:inline">{t('dataTable.perPage')}</span>
-        <Select value={String(perPage)} onValueChange={(value) => onPerPageChange(Number(value))}>
-          <SelectTrigger size="sm" className="w-18" aria-label={t('dataTable.perPage')}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {PER_PAGE_OPTIONS.map((option) => (
-              <SelectItem key={option} value={String(option)}>
-                {option}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {onPerPageChange ? (
+          <>
+            <span className="hidden sm:inline">{t('dataTable.perPage')}</span>
+            <Select
+              value={String(perPage)}
+              onValueChange={(value) => onPerPageChange(Number(value))}
+            >
+              <SelectTrigger size="sm" className="w-18" aria-label={t('dataTable.perPage')}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PER_PAGE_OPTIONS.map((option) => (
+                  <SelectItem key={option} value={String(option)}>
+                    {option}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </>
+        ) : null}
         <span className="px-1 tabular-nums">
           {t('dataTable.pageOf', { page: formatNumber(page), total: formatNumber(totalPages) })}
         </span>

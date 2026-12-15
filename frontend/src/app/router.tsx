@@ -22,7 +22,16 @@ import { SessionEffects } from '@/features/auth/session-gate';
 import { AppShell } from './shell/app-shell';
 import { findNavItem, type NavLabel } from './shell/navigation';
 import { HomePage, ModulePlaceholder, ShellNotFound } from './shell/pages';
+import { ClientPage, ClientsPage, validateClientsSearch } from '@/features/clients';
 import { CompanyPage } from '@/features/company';
+import { FilesPage, validateFilesSearch } from '@/features/files';
+import { TasksPage, validateTasksSearch } from '@/features/tasks';
+import {
+  ProjectPage,
+  ProjectsPage,
+  validateProjectSearch,
+  validateProjectsSearch,
+} from '@/features/projects';
 import { ConfigListsPage, validateConfigListsSearch } from '@/features/config-lists';
 import { ProfilePage } from '@/features/profile';
 import { DirectoryPage, UsersPage, validateUsersSearch } from '@/features/users';
@@ -192,22 +201,48 @@ const tasksRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/tasks',
   staticData: { crumb: 'tasks' },
+  validateSearch: validateTasksSearch,
   beforeLoad: guard('tasks'),
-  component: ModulePlaceholder,
+  component: TasksPage,
 });
 const projectsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/projects',
   staticData: { crumb: 'projects' },
+  validateSearch: validateProjectsSearch,
   beforeLoad: guard('projects'),
-  component: ModulePlaceholder,
+  component: ProjectsPage,
+});
+const projectRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/projects/$projectId',
+  staticData: { crumb: 'projects' },
+  validateSearch: validateProjectSearch,
+  beforeLoad: guard('projects'),
+  component: ProjectPage,
 });
 const clientsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/clients',
   staticData: { crumb: 'clients' },
+  validateSearch: validateClientsSearch,
   beforeLoad: guard('clients'),
-  component: ModulePlaceholder,
+  component: ClientsPage,
+});
+const filesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/files',
+  staticData: { crumb: 'files' },
+  validateSearch: validateFilesSearch,
+  beforeLoad: guard('files'),
+  component: FilesPage,
+});
+const clientRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/clients/$clientId',
+  staticData: { crumb: 'clients' },
+  beforeLoad: guard('clients'),
+  component: ClientPage,
 });
 const invoicesRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -327,7 +362,10 @@ const routeTree = rootRoute.addChildren([
     notificationsRoute,
     tasksRoute,
     projectsRoute,
+    projectRoute,
     clientsRoute,
+    clientRoute,
+    filesRoute,
     invoicesRoute,
     expensesRoute,
     leaveRoute,
