@@ -16,6 +16,10 @@ export function Logo({ variant = 'full', className }: LogoProps) {
   const { t } = useTranslation();
   const { resolvedTheme } = useTheme();
   const src =
-    variant === 'icon' ? SRC.icon : variant === 'sidebar' || resolvedTheme === 'dark' ? SRC.dark : SRC.light;
+    variant === 'icon'
+      ? SRC.icon
+      : variant === 'sidebar' || resolvedTheme === 'dark'
+        ? SRC.dark
+        : SRC.light;
   return <img src={src} alt={t('appName')} className={className} draggable={false} />;
 }

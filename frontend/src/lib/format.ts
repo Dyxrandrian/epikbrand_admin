@@ -6,6 +6,11 @@ export const EMPTY_VALUE = '—';
 /** Devises affichées sans décimales (R26 : l'Ariary). */
 const ZERO_DECIMAL_CURRENCIES: ReadonlySet<string> = new Set(['MGA']);
 
+/** Nombre de décimales affichées et saisies pour une devise. */
+export function currencyDecimals(currency: string): number {
+  return ZERO_DECIMAL_CURRENCIES.has(currency) ? 0 : 2;
+}
+
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 type Amount = number | string | null | undefined;
@@ -68,6 +73,26 @@ export function formatMoney(
 export function formatNumber(value: Amount, options: Intl.NumberFormatOptions = {}): string {
   const number = toNumber(value);
   return number === null ? EMPTY_VALUE : numberFormat(options).format(number);
+}
+
+const BYTE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const;
+
+/** Taille de fichier lisible (« 1,5 Go »), en unités de 1024. */
+export function formatBytes(bytes: Amount): string {
+  const number = toNumber(bytes);
+  if (number === null) return EMPTY_VALUE;
+  let value = Math.max(0, number);
+  let unit = 0;
+  while (value >= 1024 && unit < BYTE_UNITS.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return numberFormat({
+    style: 'unit',
+    unit: BYTE_UNITS[unit],
+    unitDisplay: 'short',
+    maximumFractionDigits: unit === 0 ? 0 : 1,
+  }).format(value);
 }
 
 /** Taux exprimé entre 0 et 1 (ex. TVA 0.2 → « 20 % »). */

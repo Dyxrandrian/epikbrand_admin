@@ -27,7 +27,9 @@ export function TextField({ label, error, hint, trailing, id, ...input }: TextFi
           className={trailing ? 'pr-10' : undefined}
           {...input}
         />
-        {trailing ? <div className="absolute inset-y-0 right-1 flex items-center">{trailing}</div> : null}
+        {trailing ? (
+          <div className="absolute inset-y-0 right-1 flex items-center">{trailing}</div>
+        ) : null}
       </div>
       {error ? (
         <p id={noteId} role="alert" className="text-xs text-destructive">
@@ -57,7 +59,11 @@ export function PasswordField(props: Omit<ComponentProps<typeof TextField>, 'typ
           aria-label={visible ? t('auth.common.hidePassword') : t('auth.common.showPassword')}
           className="grid size-8 place-items-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
         >
-          {visible ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+          {visible ? (
+            <EyeOff className="size-4" aria-hidden />
+          ) : (
+            <Eye className="size-4" aria-hidden />
+          )}
         </button>
       }
     />

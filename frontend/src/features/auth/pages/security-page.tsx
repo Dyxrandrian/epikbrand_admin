@@ -42,7 +42,10 @@ function ChangePasswordCard() {
       new_password: z.string().min(12, t('auth.validation.min12')).max(128),
       confirm: z.string(),
     })
-    .refine((v) => v.new_password === v.confirm, { path: ['confirm'], message: t('auth.validation.mismatch') });
+    .refine((v) => v.new_password === v.confirm, {
+      path: ['confirm'],
+      message: t('auth.validation.mismatch'),
+    });
   type Values = z.infer<typeof schema>;
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -69,12 +72,30 @@ function ChangePasswordCard() {
 
   return (
     <section className="rounded-lg border border-border bg-card p-6">
-      <h2 className="text-base font-semibold text-foreground">{t('auth.security.passwordTitle')}</h2>
+      <h2 className="text-base font-semibold text-foreground">
+        {t('auth.security.passwordTitle')}
+      </h2>
       <p className="mt-1 mb-4 text-sm text-muted-foreground">{t('auth.security.passwordHelp')}</p>
       <form onSubmit={onSubmit} noValidate className="max-w-sm space-y-4">
-        <PasswordField label={t('auth.security.current')} autoComplete="current-password" error={errors.current_password?.message} {...form.register('current_password')} />
-        <PasswordField label={t('auth.common.newPassword')} autoComplete="new-password" hint={t('auth.validation.hint12')} error={errors.new_password?.message} {...form.register('new_password')} />
-        <PasswordField label={t('auth.common.confirm')} autoComplete="new-password" error={errors.confirm?.message} {...form.register('confirm')} />
+        <PasswordField
+          label={t('auth.security.current')}
+          autoComplete="current-password"
+          error={errors.current_password?.message}
+          {...form.register('current_password')}
+        />
+        <PasswordField
+          label={t('auth.common.newPassword')}
+          autoComplete="new-password"
+          hint={t('auth.validation.hint12')}
+          error={errors.new_password?.message}
+          {...form.register('new_password')}
+        />
+        <PasswordField
+          label={t('auth.common.confirm')}
+          autoComplete="new-password"
+          error={errors.confirm?.message}
+          {...form.register('confirm')}
+        />
         {formError ? <FormAlert>{formError}</FormAlert> : null}
         {done ? <Notice>{t('auth.security.passwordDone')}</Notice> : null}
         <Button type="submit" disabled={isSubmitting}>
@@ -86,7 +107,17 @@ function ChangePasswordCard() {
 }
 
 /** Confirmation en deux temps, en attendant la boîte de dialogue commune de F5 (R34). */
-function ConfirmButton({ label, confirmLabel, onConfirm, disabled }: { label: string; confirmLabel: string; onConfirm: () => void; disabled?: boolean }) {
+function ConfirmButton({
+  label,
+  confirmLabel,
+  onConfirm,
+  disabled,
+}: {
+  label: string;
+  confirmLabel: string;
+  onConfirm: () => void;
+  disabled?: boolean;
+}) {
   const [armed, setArmed] = useState(false);
   return armed ? (
     <span className="inline-flex gap-2">
@@ -120,7 +151,9 @@ function SessionsCard() {
     <section className="rounded-lg border border-border bg-card p-6">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-foreground">{t('auth.security.sessionsTitle')}</h2>
+          <h2 className="text-base font-semibold text-foreground">
+            {t('auth.security.sessionsTitle')}
+          </h2>
           <p className="text-sm text-muted-foreground">{t('auth.security.sessionsHelp')}</p>
         </div>
         <ConfirmButton
@@ -132,11 +165,15 @@ function SessionsCard() {
       </div>
 
       {sessions.isPending ? (
-        <p role="status" className="text-sm text-muted-foreground">{t('auth.security.loading')}</p>
+        <p role="status" className="text-sm text-muted-foreground">
+          {t('auth.security.loading')}
+        </p>
       ) : sessions.isError ? (
         <FormAlert>
           {authErrorMessage(sessions.error, t)}{' '}
-          <button className="underline" onClick={() => void sessions.refetch()}>{t('auth.security.retry')}</button>
+          <button className="underline" onClick={() => void sessions.refetch()}>
+            {t('auth.security.retry')}
+          </button>
         </FormAlert>
       ) : sessions.data.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('auth.security.empty')}</p>
@@ -145,7 +182,10 @@ function SessionsCard() {
           {sessions.data.map((s: SessionInfo, index) => {
             const isCurrent = s.session_id !== null && s.session_id === currentId;
             return (
-              <li key={s.session_id ?? index} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <li
+                key={s.session_id ?? index}
+                className="flex flex-wrap items-center justify-between gap-3 py-3"
+              >
                 <div className="min-w-0 space-y-0.5">
                   <p className="truncate text-sm font-medium text-foreground">
                     {s.user_agent ?? t('auth.security.unknownDevice')}
@@ -156,7 +196,8 @@ function SessionsCard() {
                     ) : null}
                   </p>
                   <p className="text-xs text-muted-foreground tabular-nums">
-                    {s.ip_address ?? '—'} · {s.last_active_at ? dateFormat.format(new Date(s.last_active_at)) : '—'}
+                    {s.ip_address ?? '—'} ·{' '}
+                    {s.last_active_at ? dateFormat.format(new Date(s.last_active_at)) : '—'}
                   </p>
                 </div>
                 {!isCurrent && s.session_id ? (
@@ -172,7 +213,11 @@ function SessionsCard() {
           })}
         </ul>
       )}
-      {revoke.isError ? <div className="mt-3"><FormAlert>{authErrorMessage(revoke.error, t)}</FormAlert></div> : null}
+      {revoke.isError ? (
+        <div className="mt-3">
+          <FormAlert>{authErrorMessage(revoke.error, t)}</FormAlert>
+        </div>
+      ) : null}
     </section>
   );
 }

@@ -16,7 +16,12 @@ const DOT: Record<StatusTone, string> = {
 
 export function StatusBadge({ tone, children }: { tone: StatusTone; children: ReactNode }) {
   return (
-    <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium', TEXT[tone])}>
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium',
+        TEXT[tone],
+      )}
+    >
       <span aria-hidden className={cn('size-1.5 rounded-full', DOT[tone])} />
       {children}
     </span>

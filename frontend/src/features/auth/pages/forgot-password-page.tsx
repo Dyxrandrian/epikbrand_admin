@@ -44,7 +44,14 @@ export function ForgotPasswordPage() {
         <Notice>{t('auth.forgot.sent')}</Notice>
       ) : (
         <form onSubmit={onSubmit} noValidate className="space-y-4">
-          <TextField label={t('auth.common.email')} type="email" autoComplete="email" autoFocus error={errors.email?.message} {...form.register('email')} />
+          <TextField
+            label={t('auth.common.email')}
+            type="email"
+            autoComplete="email"
+            autoFocus
+            error={errors.email?.message}
+            {...form.register('email')}
+          />
           {formError ? <FormAlert>{formError}</FormAlert> : null}
           <Button type="submit" className="w-full" disabled={isSubmitting}>
             {isSubmitting ? t('auth.forgot.submitting') : t('auth.forgot.submit')}

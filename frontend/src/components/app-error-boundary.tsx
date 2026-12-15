@@ -18,7 +18,9 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, State> 
 
   render() {
     if (this.state.error) {
-      return <ErrorPage detail={this.state.error.message} onReload={() => window.location.reload()} />;
+      return (
+        <ErrorPage detail={this.state.error.message} onReload={() => window.location.reload()} />
+      );
     }
     return this.props.children;
   }

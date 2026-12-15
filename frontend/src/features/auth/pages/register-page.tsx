@@ -23,7 +23,10 @@ export function RegisterPage() {
       password: z.string().min(10, t('auth.validation.min10')).max(128),
       confirm: z.string(),
     })
-    .refine((v) => v.password === v.confirm, { path: ['confirm'], message: t('auth.validation.mismatch') });
+    .refine((v) => v.password === v.confirm, {
+      path: ['confirm'],
+      message: t('auth.validation.mismatch'),
+    });
   type Values = z.infer<typeof schema>;
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -70,11 +73,39 @@ export function RegisterPage() {
       }
     >
       <form onSubmit={onSubmit} noValidate className="space-y-4">
-        <TextField label={t('auth.register.company')} autoComplete="organization" autoFocus error={errors.company_name?.message} {...form.register('company_name')} />
-        <TextField label={t('auth.register.name')} autoComplete="name" error={errors.name?.message} {...form.register('name')} />
-        <TextField label={t('auth.common.email')} type="email" autoComplete="email" error={errors.email?.message} {...form.register('email')} />
-        <PasswordField label={t('auth.common.password')} autoComplete="new-password" hint={t('auth.validation.hint10')} error={errors.password?.message} {...form.register('password')} />
-        <PasswordField label={t('auth.common.confirm')} autoComplete="new-password" error={errors.confirm?.message} {...form.register('confirm')} />
+        <TextField
+          label={t('auth.register.company')}
+          autoComplete="organization"
+          autoFocus
+          error={errors.company_name?.message}
+          {...form.register('company_name')}
+        />
+        <TextField
+          label={t('auth.register.name')}
+          autoComplete="name"
+          error={errors.name?.message}
+          {...form.register('name')}
+        />
+        <TextField
+          label={t('auth.common.email')}
+          type="email"
+          autoComplete="email"
+          error={errors.email?.message}
+          {...form.register('email')}
+        />
+        <PasswordField
+          label={t('auth.common.password')}
+          autoComplete="new-password"
+          hint={t('auth.validation.hint10')}
+          error={errors.password?.message}
+          {...form.register('password')}
+        />
+        <PasswordField
+          label={t('auth.common.confirm')}
+          autoComplete="new-password"
+          error={errors.confirm?.message}
+          {...form.register('confirm')}
+        />
         {formError ? <FormAlert>{formError}</FormAlert> : null}
         <Button type="submit" className="w-full" disabled={isSubmitting}>
           {isSubmitting ? t('auth.register.submitting') : t('auth.register.submit')}

@@ -15,7 +15,9 @@ export function AuthLayout() {
       <aside className="hidden flex-col justify-between bg-[var(--brand-green)] p-12 text-[#F4F6F9] lg:flex">
         <p className="text-2xl font-semibold tracking-tight">Tupleo</p>
         <div className="space-y-8">
-          <h2 className="max-w-md text-3xl leading-tight font-semibold">{t('auth.brand.tagline')}</h2>
+          <h2 className="max-w-md text-3xl leading-tight font-semibold">
+            {t('auth.brand.tagline')}
+          </h2>
           <ul className="space-y-4">
             {points.map(({ icon: Icon, text }) => (
               <li key={text} className="flex items-start gap-3 text-sm">
@@ -59,7 +61,10 @@ export function AuthCard({ title, subtitle, children, footer }: AuthCardProps) {
 
 export function FormAlert({ children }: { children: React.ReactNode }) {
   return (
-    <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+    <div
+      role="alert"
+      className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+    >
       {children}
     </div>
   );
@@ -67,7 +72,10 @@ export function FormAlert({ children }: { children: React.ReactNode }) {
 
 export function Notice({ children }: { children: React.ReactNode }) {
   return (
-    <div role="status" className="rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground">
+    <div
+      role="status"
+      className="rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground"
+    >
       {children}
     </div>
   );

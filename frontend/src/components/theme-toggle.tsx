@@ -13,7 +13,13 @@ export function ThemeToggle() {
   const Icon = ICON[theme];
   const label = `${t('theme.label')} : ${t(`theme.${theme}`)}`;
   return (
-    <Button variant="ghost" size="icon" aria-label={label} title={label} onClick={() => setTheme(NEXT[theme])}>
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={label}
+      title={label}
+      onClick={() => setTheme(NEXT[theme])}
+    >
       <Icon />
     </Button>
   );

@@ -37,6 +37,9 @@ async function loadProfile(): Promise<void> {
   store.getState().setProfile(await authApi.me());
 }
 
+/** Relit le profil de la personne connectée (après un changement d'avatar, par exemple). */
+export const reloadProfile = loadProfile;
+
 let booting: Promise<void> | null = null;
 
 /**

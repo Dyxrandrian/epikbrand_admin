@@ -10,7 +10,7 @@ import {
 } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { AuthLayout } from '@/features/auth/components/auth-layout';
-import { isAuthenticated } from '@/features/auth/auth-store';
+import { canCurrentUser, isAuthenticated } from '@/features/auth/auth-store';
 import { ForgotPasswordPage } from '@/features/auth/pages/forgot-password-page';
 import { LoginPage } from '@/features/auth/pages/login-page';
 import { RegisterPage } from '@/features/auth/pages/register-page';
@@ -18,8 +18,14 @@ import { SecurityPage } from '@/features/auth/pages/security-page';
 import { TokenPasswordPage } from '@/features/auth/pages/token-password-page';
 import { VerifyEmailPage } from '@/features/auth/pages/verify-email-page';
 import { safeRedirect } from '@/features/auth/safe-redirect';
-import { TemporaryShell, WelcomePage } from './temporary-shell';
 import { SessionEffects } from '@/features/auth/session-gate';
+import { AppShell } from './shell/app-shell';
+import { findNavItem, type NavLabel } from './shell/navigation';
+import { HomePage, ModulePlaceholder, ShellNotFound } from './shell/pages';
+import { CompanyPage } from '@/features/company';
+import { ConfigListsPage, validateConfigListsSearch } from '@/features/config-lists';
+import { ProfilePage } from '@/features/profile';
+import { DirectoryPage, UsersPage, validateUsersSearch } from '@/features/users';
 
 const NOTICES = ['reset', 'invited', 'verified'] as const;
 
@@ -126,6 +132,15 @@ const apiCheckRoute = createRoute({
   component: lazyRouteComponent(() => import('@/pages/api-check'), 'ApiCheckPage'),
 });
 
+const bricksCheckRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/dev/bricks',
+  beforeLoad: () => {
+    if (!import.meta.env.DEV) throw notFound();
+  },
+  component: lazyRouteComponent(() => import('@/pages/bricks-check'), 'BricksCheckPage'),
+});
+
 /* ---------- Protégé ---------- */
 const appRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -133,17 +148,167 @@ const appRoute = createRoute({
   beforeLoad: ({ location }) => {
     if (!isAuthenticated()) throw redirect({ to: '/login', search: { redirect: location.href } });
   },
-  component: TemporaryShell, // remplacé par la vraie coque en F4
+  component: AppShell,
+  notFoundComponent: ShellNotFound,
 });
+
+/**
+ * Garde d'un module : l'opération qui ouvre l'entrée du menu doit être permise au rôle (R17).
+ * Sinon on répond « introuvable », comme le serveur pour ce qui n'est pas à vous (R16).
+ */
+const guard = (label: NavLabel) => () => {
+  const operation = findNavItem(label)?.operation;
+  if (operation && !canCurrentUser(operation)) throw notFound();
+};
+
 const homeRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/',
-  component: WelcomePage,
+  staticData: { crumb: 'home' },
+  component: HomePage,
+});
+const profileRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/account/profile',
+  staticData: { crumb: 'profile' },
+  component: ProfilePage,
 });
 const securityRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/account/security',
+  staticData: { crumb: 'security' },
   component: SecurityPage,
+});
+
+/* Modules à venir : une page d'attente par entrée du menu, remplacée étape par étape (F6 à F20). */
+const notificationsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/notifications',
+  staticData: { crumb: 'notifications' },
+  beforeLoad: guard('notifications'),
+  component: ModulePlaceholder,
+});
+const tasksRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/tasks',
+  staticData: { crumb: 'tasks' },
+  beforeLoad: guard('tasks'),
+  component: ModulePlaceholder,
+});
+const projectsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/projects',
+  staticData: { crumb: 'projects' },
+  beforeLoad: guard('projects'),
+  component: ModulePlaceholder,
+});
+const clientsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/clients',
+  staticData: { crumb: 'clients' },
+  beforeLoad: guard('clients'),
+  component: ModulePlaceholder,
+});
+const invoicesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/invoices',
+  staticData: { crumb: 'invoices' },
+  beforeLoad: guard('invoices'),
+  component: ModulePlaceholder,
+});
+const expensesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/expenses',
+  staticData: { crumb: 'expenses' },
+  beforeLoad: guard('expenses'),
+  component: ModulePlaceholder,
+});
+const leaveRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/leave',
+  staticData: { crumb: 'leave' },
+  beforeLoad: guard('leave'),
+  component: ModulePlaceholder,
+});
+const trainingsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/trainings',
+  staticData: { crumb: 'trainings' },
+  beforeLoad: guard('trainings'),
+  component: ModulePlaceholder,
+});
+const payrollRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/payroll',
+  staticData: { crumb: 'payroll' },
+  beforeLoad: guard('payroll'),
+  component: ModulePlaceholder,
+});
+const myPayslipsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/my-payslips',
+  staticData: { crumb: 'myPayslips' },
+  beforeLoad: guard('myPayslips'),
+  component: ModulePlaceholder,
+});
+const usersRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/users',
+  staticData: { crumb: 'users' },
+  validateSearch: validateUsersSearch,
+  beforeLoad: guard('users'),
+  component: UsersPage,
+});
+/* L'organigramme est ouvert à tous les rôles (GET /users/directory). */
+const directoryRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/users/directory',
+  staticData: { crumb: 'orgChart' },
+  beforeLoad: guard('users'),
+  component: DirectoryPage,
+});
+const configListsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/settings/lists',
+  staticData: { crumb: 'configLists' },
+  validateSearch: validateConfigListsSearch,
+  beforeLoad: guard('configLists'),
+  component: ConfigListsPage,
+});
+const articlesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/articles',
+  staticData: { crumb: 'articles' },
+  beforeLoad: guard('articles'),
+  component: ModulePlaceholder,
+});
+const companyRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/company',
+  staticData: { crumb: 'company' },
+  beforeLoad: guard('company'),
+  component: CompanyPage,
+});
+const importsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/imports',
+  staticData: { crumb: 'imports' },
+  beforeLoad: guard('imports'),
+  component: ModulePlaceholder,
+});
+const jobsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/admin/jobs',
+  staticData: { crumb: 'jobs' },
+  beforeLoad: guard('jobs'),
+  component: ModulePlaceholder,
+});
+const auditRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/audit',
+  staticData: { crumb: 'audit' },
+  beforeLoad: guard('audit'),
+  component: ModulePlaceholder,
 });
 
 const routeTree = rootRoute.addChildren([
@@ -155,7 +320,30 @@ const routeTree = rootRoute.addChildren([
     resetRoute,
     invitationRoute,
   ]),
-  appRoute.addChildren([homeRoute, securityRoute]),
+  appRoute.addChildren([
+    homeRoute,
+    profileRoute,
+    securityRoute,
+    notificationsRoute,
+    tasksRoute,
+    projectsRoute,
+    clientsRoute,
+    invoicesRoute,
+    expensesRoute,
+    leaveRoute,
+    trainingsRoute,
+    payrollRoute,
+    myPayslipsRoute,
+    usersRoute,
+    directoryRoute,
+    articlesRoute,
+    companyRoute,
+    configListsRoute,
+    importsRoute,
+    jobsRoute,
+    auditRoute,
+    bricksCheckRoute,
+  ]),
   apiCheckRoute,
 ]);
 
@@ -164,5 +352,9 @@ export const router = createRouter({ routeTree, defaultPreload: 'intent' });
 declare module '@tanstack/react-router' {
   interface Register {
     router: typeof router;
+  }
+  interface StaticDataRouteOption {
+    /** Libellé de la route dans le fil d'Ariane (clé sous `nav.items`). */
+    crumb?: NavLabel;
   }
 }

@@ -9,7 +9,7 @@
   --secondary: #E2E8F0;  --secondary-foreground: #1E293B;
   --muted: #EEF1F5;  --muted-foreground: #566478;
   --accent: #E9EEF7;  --accent-foreground: #1E293B;
-  --destructive: #B91C1C;
+  --destructive: #B91C1C;  --destructive-foreground: #FFFFFF;
   --border: #E2E8F0;
   --input: #8291A8;
   --ring: #2563EB;

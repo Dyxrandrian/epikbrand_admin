@@ -12,7 +12,9 @@ export function VerifyEmailPage({ token }: { token: string | undefined }) {
   const { t } = useTranslation();
   const router = useRouter();
   const started = useRef(false);
-  const [state, setState] = useState<State>(token ? { kind: 'loading' } : { kind: 'failed', message: t('auth.errors.invalidToken') });
+  const [state, setState] = useState<State>(
+    token ? { kind: 'loading' } : { kind: 'failed', message: t('auth.errors.invalidToken') },
+  );
 
   useEffect(() => {
     if (!token || started.current) return; // le jeton est à usage unique : un seul envoi, même en StrictMode
@@ -28,7 +30,11 @@ export function VerifyEmailPage({ token }: { token: string | undefined }) {
     <AuthCard
       title={t('auth.verify.title')}
       footer={
-        <Link to="/login" search={{ notice: 'verified' }} className="font-medium text-primary hover:underline">
+        <Link
+          to="/login"
+          search={{ notice: 'verified' }}
+          className="font-medium text-primary hover:underline"
+        >
           {t('auth.common.backToLogin')}
         </Link>
       }

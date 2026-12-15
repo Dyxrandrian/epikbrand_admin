@@ -31,16 +31,25 @@ export function TokenPasswordPage({ mode, token: tokenFromUrl }: Props) {
       [field]: z.string().min(12, t('auth.validation.min12')).max(128),
       confirm: z.string(),
     })
-    .refine((v) => v[field] === v.confirm, { path: ['confirm'], message: t('auth.validation.mismatch') });
+    .refine((v) => v[field] === v.confirm, {
+      path: ['confirm'],
+      message: t('auth.validation.mismatch'),
+    });
   type Values = Record<string, string>;
-  const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { [field]: '', confirm: '' } });
+  const form = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: { [field]: '', confirm: '' },
+  });
   const { errors, isSubmitting } = form.formState;
 
   if (!token) {
     return (
       <AuthCard title={t(`auth.${mode}.title`)}>
         <FormAlert>{t('auth.errors.invalidToken')}</FormAlert>
-        <Link to="/login" className="block text-center text-sm font-medium text-primary hover:underline">
+        <Link
+          to="/login"
+          className="block text-center text-sm font-medium text-primary hover:underline"
+        >
           {t('auth.common.backToLogin')}
         </Link>
       </AuthCard>
@@ -70,13 +79,20 @@ export function TokenPasswordPage({ mode, token: tokenFromUrl }: Props) {
           error={errors[field]?.message}
           {...form.register(field)}
         />
-        <PasswordField label={t('auth.common.confirm')} autoComplete="new-password" error={errors.confirm?.message} {...form.register('confirm')} />
+        <PasswordField
+          label={t('auth.common.confirm')}
+          autoComplete="new-password"
+          error={errors.confirm?.message}
+          {...form.register('confirm')}
+        />
         {formError ? <FormAlert>{formError}</FormAlert> : null}
         <Button type="submit" className="w-full" disabled={isSubmitting}>
           {isSubmitting ? t('auth.common.saving') : t(`auth.${mode}.submit`)}
         </Button>
       </form>
-      {formError && !Object.keys(errors).length ? null : <Notice>{t('auth.common.tokenOnce')}</Notice>}
+      {formError && !Object.keys(errors).length ? null : (
+        <Notice>{t('auth.common.tokenOnce')}</Notice>
+      )}
     </AuthCard>
   );
 }
