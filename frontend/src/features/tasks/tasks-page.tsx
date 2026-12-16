@@ -18,6 +18,8 @@ import {
   type FilterOption,
 } from '@/components/data/filter-bar';
 import { Page } from '@/components/page';
+import { ExportMenu } from '@/features/imports';
+import { SavedViewsMenu } from '@/features/shortcuts';
 import { ProjectPicker, UserPicker } from '@/components/pickers/pickers';
 import { EmptyState } from '@/components/states/empty-state';
 import { Button } from '@/components/ui/button';
@@ -115,6 +117,19 @@ export function TasksPage() {
       />
     ) : null;
 
+  const listQuery = {
+    page: search.page,
+    per_page: search.per_page,
+    q: search.q,
+    sort: search.sort,
+    archived: search.archived,
+    project_id: search.project_id,
+    status: search.status,
+    priority: search.priority,
+    assignee_id: search.assignee_id,
+    label_id: search.label_id,
+    overdue: search.overdue,
+  };
   const listFiltersActive = Boolean(
     search.q ||
     search.project_id ||
@@ -142,12 +157,22 @@ export function TasksPage() {
       title={t('tasks.title')}
       description={privileged ? t('tasks.description') : t('tasks.descriptionMine')}
       actions={
-        canCreate ? (
-          <Button onClick={() => setCreateOpen(true)}>
-            <Plus />
-            {t('tasks.create')}
-          </Button>
-        ) : null
+        <div className="flex flex-wrap items-center gap-2">
+          <ExportMenu resource="tasks" filters={listQuery} filtered={listFiltersActive} />
+          <SavedViewsMenu
+            resource="tasks"
+            search={search}
+            onApply={(next, { replace }) =>
+              void navigate({ search: next as typeof search, replace })
+            }
+          />
+          {canCreate ? (
+            <Button onClick={() => setCreateOpen(true)}>
+              <Plus />
+              {t('tasks.create')}
+            </Button>
+          ) : null}
+        </div>
       }
     >
       <nav
@@ -187,19 +212,7 @@ export function TasksPage() {
 
       {view === 'list' ? (
         <TaskListView
-          params={{
-            page: search.page,
-            per_page: search.per_page,
-            q: search.q,
-            sort: search.sort,
-            archived: search.archived,
-            project_id: search.project_id,
-            status: search.status,
-            priority: search.priority,
-            assignee_id: search.assignee_id,
-            label_id: search.label_id,
-            overdue: search.overdue,
-          }}
+          params={listQuery}
           sort={search.sort}
           filtersActive={listFiltersActive}
           onSortChange={(sort) => setSearch({ sort })}

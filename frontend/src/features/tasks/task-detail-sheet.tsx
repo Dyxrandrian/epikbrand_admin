@@ -18,6 +18,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { AttachmentsPanel } from '@/features/files';
+import { FavoriteButton } from '@/features/shortcuts';
 import { EMPTY_VALUE, formatDate, formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { TaskActions, useTaskRights } from './task-actions';
@@ -122,6 +123,7 @@ function TaskDetailBody({
         ) : null}
         <div className="flex items-start gap-2">
           <SheetTitle className="flex-1 text-lg leading-snug">{task.title}</SheetTitle>
+          {task.id ? <FavoriteButton type="task" id={task.id} /> : null}
           <TaskActions task={task} onOpen={onOpenTask} />
         </div>
         <SheetDescription asChild>

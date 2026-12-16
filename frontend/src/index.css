@@ -1,9 +1,12 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import './styles/tokens.css';
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import '@fontsource-variable/geist';
+
+/* Classes Tailwind utilisées par l’éditeur BlockNote (variante shadcn). */
+@source "../node_modules/@blocknote/shadcn";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -130,4 +133,39 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+}
+
+/*
+ * Graphiques des tableaux de bord : palette catégorielle validée (ordre fixe, jamais recyclé)
+ * contre les surfaces des cartes (#ffffff clair, #171717 sombre), couleurs d'état réservées.
+ */
+:root {
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-muted: #b4b4b4;
+  --chart-grid: #e7e7e7;
+  --chart-axis: #c2c2c2;
+  --chart-track: #cce3fd;
+  --status-good: #0aac23;
+  --status-warning: #fbb315;
+  --status-serious: #f18a59;
+  --status-critical: #dc3c3d;
+  --delta-up: #006c10;
+}
+.dark {
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-muted: #5c5c5c;
+  --chart-grid: #303030;
+  --chart-axis: #474747;
+  --chart-track: #0f4a96;
+  --delta-up: #53c556;
 }

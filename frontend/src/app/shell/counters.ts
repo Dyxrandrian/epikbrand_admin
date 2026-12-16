@@ -31,7 +31,6 @@ export type NavigationCounters = z.infer<typeof countersSchema>;
 export const shellKeys = {
   all: ['shell'] as const,
   counters: () => [...shellKeys.all, 'counters'] as const,
-  shortcuts: () => [...shellKeys.all, 'shortcuts'] as const,
 };
 
 async function fetchCounters(): Promise<NavigationCounters> {
@@ -45,7 +44,10 @@ async function fetchCounters(): Promise<NavigationCounters> {
   return parsed.data;
 }
 
-/** Pastilles du menu : relues chaque minute tant que l'onglet est visible (le flux temps réel arrive en F11). */
+/**
+ * Pastilles du menu : relues chaque minute tant que l'onglet est visible. Le flux temps réel
+ * (module Notifications) met à jour le nombre de non-lues sans attendre et relit le reste.
+ */
 export function useNavigationCounters() {
   return useQuery({
     queryKey: shellKeys.counters(),

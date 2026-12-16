@@ -4,7 +4,15 @@ import { useTranslation } from 'react-i18next';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useAuthStore } from '@/features/auth';
 import { useCompanyLocaleSync } from '@/features/company';
+import { useNotificationStream } from '@/features/notifications';
 import { CommandPalette } from './command-palette';
+import {
+  QuickActionsDialog,
+  QuickCreateHost,
+  useQuickActionContext,
+  useRunQuickAction,
+} from './quick-actions';
+import { useQuickActions } from '@/features/shortcuts';
 import { navigationFor } from './navigation';
 import { useKeyboardShortcuts, useShortcuts } from './shortcuts';
 import { ShortcutsHelp } from './shortcuts-help';
@@ -18,10 +26,15 @@ const NO_SHORTCUTS: never[] = [];
 function useShortcutHandlers(): Record<string, () => void> {
   const navigate = useNavigate();
   const role = useAuthStore((s) => s.profile?.role);
+  // Créations ouvertes au rôle, préremplies d'après la page (c t, c i…).
+  const context = useQuickActionContext();
+  const { data: quickActions } = useQuickActions(context, true);
+  const runQuickAction = useRunQuickAction();
 
   return useMemo(() => {
     const handlers: Record<string, () => void> = {
       open_search: () => useShellUi.getState().setPaletteOpen(true),
+      open_quick_actions: () => useShellUi.getState().setQuickActionsOpen(true),
       toggle_help: () => {
         const { shortcutsHelpOpen, setShortcutsHelpOpen } = useShellUi.getState();
         setShortcutsHelpOpen(!shortcutsHelpOpen);
@@ -33,13 +46,15 @@ function useShortcutHandlers(): Record<string, () => void> {
         if (item.shortcut) handlers[item.shortcut] = () => void navigate({ to: item.to });
       }
     }
+    for (const action of quickActions ?? []) handlers[action.key] = () => runQuickAction(action);
     return handlers;
-  }, [navigate, role]);
+  }, [navigate, role, quickActions, runQuickAction]);
 }
 
 export function AppShell() {
   const { t } = useTranslation();
   useCompanyLocaleSync();
+  useNotificationStream();
   const { data: shortcuts = NO_SHORTCUTS } = useShortcuts();
   const handlers = useShortcutHandlers();
   const activeActions = useMemo(() => new Set(Object.keys(handlers)), [handlers]);
@@ -64,6 +79,8 @@ export function AppShell() {
         </div>
       </div>
       <CommandPalette />
+      <QuickActionsDialog />
+      <QuickCreateHost />
       <ShortcutsHelp activeActions={activeActions} />
     </TooltipProvider>
   );

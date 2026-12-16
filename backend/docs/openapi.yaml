@@ -4354,8 +4354,9 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: object
-                    additionalProperties: true
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/NotificationPreference'
                 required:
                 - data
         '401':
@@ -4389,8 +4390,9 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: object
-                    additionalProperties: true
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/NotificationPreference'
                 required:
                 - data
         '401':
@@ -4425,8 +4427,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: object
-                    additionalProperties: true
+                    $ref: '#/components/schemas/NotificationReadAllResult'
                 required:
                 - data
         '401':
@@ -4449,6 +4450,14 @@ paths:
       operationId: getNotificationsStream
       description: |-
         Flux `text/event-stream`. L'en-tête `Authorization` est requis : utilisez un client SSE basé sur `fetch`, pas `EventSource`. Le flux se ferme à l'expiration du jeton ; 5 connexions au maximum par utilisateur.
+
+        Événements (données JSON) :
+        - `ready` : { unread_count } à l'ouverture ;
+        - `notification` : { notification: Notification, unread_count } (champ `id` SSE = id de la notification) ;
+        - `unread_count` : { unread_count } après lecture ou suppression, dans un autre onglet par exemple ;
+        - `token_expired` : { reconnect: true } à l'expiration du jeton, le flux se ferme ;
+        - `replaced` : { reason: 'too_many_connections' } : connexion la plus ancienne fermée au-delà de 5 ;
+        - `closed` : { reason: 'closed_by_server' } : fermeture par le serveur (déconnexion, compte désactivé).
 
         **Rôles** : tous les rôles authentifiés (les droits fins sont appliqués par ressource).
         **Limite** : 20 requête(s) par 60 s et par utilisateur.
@@ -4489,8 +4498,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: object
-                    additionalProperties: true
+                    $ref: '#/components/schemas/NotificationUnreadCount'
                 required:
                 - data
         '401':
@@ -5182,7 +5190,6 @@ paths:
       - $ref: '#/components/parameters/PerPage'
       - $ref: '#/components/parameters/Search'
       - $ref: '#/components/parameters/Sort'
-      - $ref: '#/components/parameters/Include'
       - name: type
         in: query
         required: false
@@ -5274,7 +5281,7 @@ paths:
                     items:
                       $ref: '#/components/schemas/Invoice'
                   meta:
-                    $ref: '#/components/schemas/PaginationMeta'
+                    $ref: '#/components/schemas/InvoiceListMeta'
                 required:
                 - data
                 - meta
@@ -5582,8 +5589,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: object
-                    additionalProperties: true
+                    $ref: '#/components/schemas/InvoiceConvertResult'
                 required:
                 - data
         '401':
@@ -5650,8 +5656,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: object
-                    additionalProperties: true
+                    $ref: '#/components/schemas/InvoiceDetail'
                 required:
                 - data
         '401':
@@ -5702,9 +5707,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/LinkedDocument'
+                    $ref: '#/components/schemas/LinkedDocuments'
                 required:
                 - data
         '401':
@@ -5870,8 +5873,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: object
-                    additionalProperties: true
+                    $ref: '#/components/schemas/InvoicePaymentResult'
                 required:
                 - data
         '401':
@@ -5979,8 +5981,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: object
-                    additionalProperties: true
+                    $ref: '#/components/schemas/InvoicePaymentResult'
                 required:
                 - data
         '401':
@@ -6179,8 +6180,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: object
-                    additionalProperties: true
+                    $ref: '#/components/schemas/InvoiceSendResult'
                 required:
                 - data
         '401':
@@ -6336,7 +6336,7 @@ paths:
                     items:
                       $ref: '#/components/schemas/Expense'
                   meta:
-                    $ref: '#/components/schemas/PaginationMeta'
+                    $ref: '#/components/schemas/ExpenseListMeta'
                 required:
                 - data
                 - meta
@@ -6800,8 +6800,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: object
-                    additionalProperties: true
+                    $ref: '#/components/schemas/LeaveBalances'
                 required:
                 - data
         '401':
@@ -6963,7 +6962,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    $ref: '#/components/schemas/LeaveRequest'
+                    $ref: '#/components/schemas/LeaveRequestDetail'
                 required:
                 - data
         '401':
@@ -7020,8 +7019,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: object
-                    additionalProperties: true
+                    $ref: '#/components/schemas/LeaveCalendar'
                 required:
                 - data
         '401':
@@ -7063,7 +7061,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    $ref: '#/components/schemas/LeaveRequest'
+                    $ref: '#/components/schemas/LeaveRequestDetail'
                 required:
                 - data
         '401':
@@ -7113,7 +7111,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    $ref: '#/components/schemas/LeaveRequest'
+                    $ref: '#/components/schemas/LeaveRequestDetail'
                 required:
                 - data
         '401':
@@ -7166,7 +7164,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    $ref: '#/components/schemas/LeaveRequest'
+                    $ref: '#/components/schemas/LeaveRequestDetail'
                 required:
                 - data
         '401':
@@ -7217,7 +7215,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    $ref: '#/components/schemas/LeaveRequest'
+                    $ref: '#/components/schemas/LeaveRequestDetail'
                 required:
                 - data
         '401':
@@ -7390,8 +7388,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: object
-                    additionalProperties: true
+                    $ref: '#/components/schemas/TrainingSummary'
                 required:
                 - data
         '401':
@@ -7816,8 +7813,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: object
-                    additionalProperties: true
+                    $ref: '#/components/schemas/PayrollPresetResult'
                 required:
                 - data
         '401':
@@ -7952,8 +7948,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: object
-                    additionalProperties: true
+                    $ref: '#/components/schemas/PayrollSummary'
                 required:
                 - data
         '401':
@@ -8041,7 +8036,7 @@ paths:
                     items:
                       $ref: '#/components/schemas/Salary'
                   meta:
-                    $ref: '#/components/schemas/PaginationMeta'
+                    $ref: '#/components/schemas/SalaryListMeta'
                 required:
                 - data
                 - meta
@@ -8136,8 +8131,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: object
-                    additionalProperties: true
+                    $ref: '#/components/schemas/SalaryGenerationResult'
                 required:
                 - data
         '401':
@@ -8185,7 +8179,7 @@ paths:
                     items:
                       $ref: '#/components/schemas/Salary'
                   meta:
-                    $ref: '#/components/schemas/PaginationMeta'
+                    $ref: '#/components/schemas/SalaryListMeta'
                 required:
                 - data
                 - meta
@@ -8526,8 +8520,9 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: object
-                    additionalProperties: true
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StructureGroup'
                 required:
                 - data
         '401':
@@ -8846,8 +8841,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: object
-                    additionalProperties: true
+                    $ref: '#/components/schemas/ArticleNavigation'
                 required:
                 - data
         '401':
@@ -14143,45 +14137,41 @@ components:
       additionalProperties: false
     Article:
       type: object
+      required: [id, title, section_id, category_id, section, category, updated_by, archived_at, version, created_at, updated_at, excerpt]
       properties:
-        id:
-          type: string
-          format: uuid
-        title:
-          type: string
-        section_id:
-          type: string
-          format: uuid
-        category_id:
-          type: string
-          format: uuid
-          nullable: true
+        id: { type: string, format: uuid }
+        title: { type: string }
+        section_id: { type: string, format: uuid }
+        category_id: { type: string, format: uuid, nullable: true }
         section:
           type: object
-          additionalProperties: true
           nullable: true
+          required: [id, name, slug]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            slug: { type: string }
         category:
           type: object
-          additionalProperties: true
           nullable: true
+          required: [id, name, slug]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            slug: { type: string }
         updated_by:
           type: object
-          additionalProperties: true
           nullable: true
-        archived_at:
-          type: string
-          format: date-time
-          nullable: true
-        version:
-          type: integer
-        created_at:
-          type: string
-          format: date-time
-        updated_at:
-          type: string
-          format: date-time
-        excerpt:
-          type: string
+          required: [id, name, avatar_url]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            avatar_url: { type: string, nullable: true }
+        archived_at: { type: string, format: date-time, nullable: true }
+        version: { type: integer, description: "À renvoyer telle quelle à la modification (verrouillage optimiste)." }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        excerpt: { type: string, description: Début du texte (liste seulement). }
     ArticleCategory:
       type: object
       properties:
@@ -14194,47 +14184,46 @@ components:
           type: string
     ArticleDetail:
       type: object
+      required: [id, title, section_id, category_id, section, category, updated_by, archived_at, version, created_at, updated_at, content]
       properties:
-        id:
-          type: string
-          format: uuid
-        title:
-          type: string
-        section_id:
-          type: string
-          format: uuid
-        category_id:
-          type: string
-          format: uuid
-          nullable: true
+        id: { type: string, format: uuid }
+        title: { type: string }
+        section_id: { type: string, format: uuid }
+        category_id: { type: string, format: uuid, nullable: true }
         section:
           type: object
-          additionalProperties: true
           nullable: true
+          required: [id, name, slug]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            slug: { type: string }
         category:
           type: object
-          additionalProperties: true
           nullable: true
+          required: [id, name, slug]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            slug: { type: string }
         updated_by:
           type: object
-          additionalProperties: true
           nullable: true
-        archived_at:
-          type: string
-          format: date-time
-          nullable: true
-        version:
-          type: integer
-        created_at:
-          type: string
-          format: date-time
-        updated_at:
-          type: string
-          format: date-time
+          required: [id, name, avatar_url]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            avatar_url: { type: string, nullable: true }
+        archived_at: { type: string, format: date-time, nullable: true }
+        version: { type: integer, description: "À renvoyer telle quelle à la modification (verrouillage optimiste)." }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
         content:
           type: array
-          items:
-            $ref: '#/components/schemas/BlockNoteBlock'
+          description: Blocs BlockNote (editor.document).
+          items: { type: object, additionalProperties: true }
+        restored_version: { type: integer, description: Restauration d'une version seulement. }
+        dropped_images: { type: integer, description: "Restauration : images retirées car leur fichier n'existe plus." }
     ArticleSection:
       type: object
       properties:
@@ -14247,36 +14236,69 @@ components:
           type: string
     ArticleVersion:
       type: object
+      required: [version, title, edited_by, created_at]
       properties:
-        version:
-          type: integer
-        title:
-          type: string
+        version: { type: integer }
+        title: { type: string }
         edited_by:
           type: object
-          additionalProperties: true
           nullable: true
-        created_at:
-          type: string
-          format: date-time
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+        created_at: { type: string, format: date-time }
     ArticleVersionDetail:
+      allOf:
+      - $ref: '#/components/schemas/ArticleVersion'
+      - type: object
+        required: [content]
+        properties:
+          content:
+            type: array
+            items: { type: object, additionalProperties: true }
+    ArticleNavigation:
       type: object
+      required: [sections, categories, total, uncategorized]
       properties:
-        version:
-          type: integer
-        title:
-          type: string
-        edited_by:
+        sections:
+          type: array
+          items: { $ref: '#/components/schemas/ArticleNavigationEntry' }
+        categories:
+          type: array
+          items: { $ref: '#/components/schemas/ArticleNavigationEntry' }
+        total: { type: integer }
+        uncategorized: { type: integer }
+    ArticleNavigationEntry:
+      type: object
+      required: [id, name, slug, count]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        slug: { type: string }
+        count: { type: integer, description: Articles actifs. }
+    StructureGroup:
+      type: object
+      required: [type, elements]
+      properties:
+        type:
           type: object
-          additionalProperties: true
-          nullable: true
-        created_at:
-          type: string
-          format: date-time
-        content:
+          required: [id, name, slug]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            slug: { type: string }
+        elements:
           type: array
           items:
-            $ref: '#/components/schemas/BlockNoteBlock'
+            type: object
+            required: [id, value, description, created_at, updated_at]
+            properties:
+              id: { type: string, format: uuid }
+              value: { type: string }
+              description: { type: string, nullable: true }
+              created_at: { type: string, format: date-time }
+              updated_at: { type: string, format: date-time }
     AuditLog:
       type: object
       properties:
@@ -14526,26 +14548,15 @@ components:
           nullable: true
     Compensation:
       type: object
+      required: [user_id, name, avatar_url, job_title, matricule, base_salary, dependents_count]
       properties:
-        user_id:
-          type: string
-          format: uuid
-        name:
-          type: string
-        avatar_url:
-          type: string
-          nullable: true
-        job_title:
-          type: string
-          nullable: true
-        matricule:
-          type: string
-          nullable: true
-        base_salary:
-          type: number
-          nullable: true
-        dependents_count:
-          type: integer
+        user_id: { type: string, format: uuid }
+        name: { type: string }
+        avatar_url: { type: string, nullable: true }
+        job_title: { type: string, nullable: true }
+        matricule: { type: string, nullable: true }
+        base_salary: { type: number, nullable: true }
+        dependents_count: { type: integer }
     DirectoryGroup:
       type: object
       properties:
@@ -14673,95 +14684,64 @@ components:
       - error
     Expense:
       type: object
+      required: [id, title, supplier_name, category_id, project_id, user_id, amount_ht, vat_amount, amount_ttc, status, awaiting_validation, is_recurring, recurrence, parent_expense_id, expense_date, due_date, is_overdue, paid_at, payment_method, has_receipt, receipt_url, validated_at, validated_by, created_at, updated_at]
       properties:
-        id:
-          type: string
-          format: uuid
-        title:
-          type: string
-        supplier_name:
-          type: string
-        category_id:
-          type: string
-          format: uuid
-          nullable: true
-        project_id:
-          type: string
-          format: uuid
-          nullable: true
+        id: { type: string, format: uuid }
+        title: { type: string }
+        supplier_name: { type: string }
+        category_id: { type: string, format: uuid, nullable: true }
+        project_id: { type: string, format: uuid, nullable: true }
         user_id:
           type: string
           format: uuid
           nullable: true
-        amount_ht:
-          type: number
-          nullable: true
-        vat_amount:
-          type: number
-          nullable: true
-        amount_ttc:
-          type: number
-          nullable: true
-        status:
-          type: string
+          description: Personne concernée (note de frais) ; null pour une dépense de l'entreprise.
+        amount_ht: { type: number }
+        vat_amount: { type: number }
+        amount_ttc: { type: number }
+        status: { type: string, enum: [pending, paid, cancelled] }
         awaiting_validation:
           type: boolean
-        is_recurring:
-          type: boolean
-        recurrence:
-          type: string
-          nullable: true
-        parent_expense_id:
-          type: string
-          format: uuid
-          nullable: true
-        expense_date:
-          type: string
-          description: Date ISO 8601.
-          nullable: true
-        due_date:
-          type: string
-          description: Date ISO 8601.
-          nullable: true
-        is_overdue:
-          type: boolean
-        paid_at:
-          type: string
-          format: date-time
-          nullable: true
-        payment_method:
-          type: string
-          nullable: true
-        has_receipt:
-          type: boolean
-        receipt_url:
-          type: string
-          nullable: true
-        validated_at:
-          type: string
-          format: date-time
-          nullable: true
-        validated_by:
-          type: string
-          nullable: true
+          description: Note de frais en attente, pas encore validée par un manager.
+        is_recurring: { type: boolean }
+        recurrence: { type: string, enum: [weekly, monthly, quarterly, yearly], nullable: true }
+        parent_expense_id: { type: string, format: uuid, nullable: true }
+        expense_date: { type: string, format: date }
+        due_date: { type: string, format: date, nullable: true }
+        is_overdue: { type: boolean }
+        paid_at: { type: string, format: date, nullable: true }
+        payment_method: { type: string, enum: [virement, cheque, especes, mobile_money, autre], nullable: true }
+        has_receipt: { type: boolean }
+        receipt_url: { type: string, nullable: true }
+        validated_at: { type: string, format: date-time, nullable: true }
+        validated_by: { type: string, format: uuid, nullable: true }
         category:
           type: object
-          additionalProperties: true
           nullable: true
+          description: Présent avec include=category (toujours sur la fiche).
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
         project:
           type: object
-          additionalProperties: true
           nullable: true
+          description: Présent avec include=project (toujours sur la fiche).
+          required: [id, title]
+          properties:
+            id: { type: string, format: uuid }
+            title: { type: string }
         user:
           type: object
-          additionalProperties: true
           nullable: true
-        created_at:
-          type: string
-          format: date-time
-        updated_at:
-          type: string
-          format: date-time
+          description: Présent avec include=user (toujours sur la fiche).
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            avatar_url: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
     ExpenseCategory:
       type: object
       properties:
@@ -14774,123 +14754,56 @@ components:
           type: string
           nullable: true
     ExpenseDetail:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        title:
-          type: string
-        supplier_name:
-          type: string
-        category_id:
-          type: string
-          format: uuid
-          nullable: true
-        project_id:
-          type: string
-          format: uuid
-          nullable: true
-        user_id:
-          type: string
-          format: uuid
-          nullable: true
-        amount_ht:
-          type: number
-          nullable: true
-        vat_amount:
-          type: number
-          nullable: true
-        amount_ttc:
-          type: number
-          nullable: true
-        status:
-          type: string
-        awaiting_validation:
-          type: boolean
-        is_recurring:
-          type: boolean
-        recurrence:
-          type: string
-          nullable: true
-        parent_expense_id:
-          type: string
-          format: uuid
-          nullable: true
-        expense_date:
-          type: string
-          description: Date ISO 8601.
-          nullable: true
-        due_date:
-          type: string
-          description: Date ISO 8601.
-          nullable: true
-        is_overdue:
-          type: boolean
-        paid_at:
-          type: string
-          format: date-time
-          nullable: true
-        payment_method:
-          type: string
-          nullable: true
-        has_receipt:
-          type: boolean
-        receipt_url:
-          type: string
-          nullable: true
-        validated_at:
-          type: string
-          format: date-time
-          nullable: true
-        validated_by:
-          type: string
-          nullable: true
-        category:
-          type: object
-          additionalProperties: true
-          nullable: true
-        project:
-          type: object
-          additionalProperties: true
-          nullable: true
-        user:
-          type: object
-          additionalProperties: true
-          nullable: true
-        created_at:
-          type: string
-          format: date-time
-        updated_at:
-          type: string
-          format: date-time
-        items:
-          type: array
+      allOf:
+      - $ref: '#/components/schemas/Expense'
+      - type: object
+        required: [items, receipt]
+        properties:
           items:
-            $ref: '#/components/schemas/ExpenseItem'
-        receipt:
-          type: string
-          nullable: true
+            type: array
+            items:
+              $ref: '#/components/schemas/ExpenseItem'
+          receipt:
+            type: object
+            nullable: true
+            required: [id, file_name, file_type, file_size, url]
+            properties:
+              id: { type: string, format: uuid }
+              file_name: { type: string }
+              file_type: { type: string }
+              file_size: { type: integer }
+              url: { type: string, description: 'Chemin privé ; à ouvrir via POST /files/{id}/link.' }
     ExpenseItem:
       type: object
+      required: [id, position, description, quantity, unit_price, line_total]
       properties:
-        id:
-          type: string
-          format: uuid
-        position:
-          type: integer
-        description:
-          type: string
-          nullable: true
-        quantity:
-          type: number
-          nullable: true
-        unit_price:
-          type: number
-          nullable: true
-        line_total:
-          type: number
-          nullable: true
+        id: { type: string, format: uuid }
+        position: { type: integer }
+        description: { type: string }
+        quantity: { type: number }
+        unit_price: { type: number }
+        line_total: { type: number, description: 'Quantité × prix unitaire HT, arrondi au centime.' }
+    ExpenseTotals:
+      type: object
+      description: Totaux de toutes les dépenses du filtre (les montants globaux excluent les annulées).
+      required: [currency, count, total_ht, total_vat, total_ttc, paid_ttc, pending_ttc, cancelled_ttc]
+      properties:
+        currency: { type: string }
+        count: { type: integer }
+        total_ht: { type: number }
+        total_vat: { type: number }
+        total_ttc: { type: number }
+        paid_ttc: { type: number }
+        pending_ttc: { type: number }
+        cancelled_ttc: { type: number }
+    ExpenseListMeta:
+      allOf:
+      - $ref: '#/components/schemas/PaginationMeta'
+      - type: object
+        required: [totals]
+        properties:
+          totals:
+            $ref: '#/components/schemas/ExpenseTotals'
     File:
       type: object
       properties:
@@ -14967,21 +14880,24 @@ components:
           additionalProperties: true
     Invoice:
       type: object
+      required: [id, type, status, invoice_number, client_id, issue_date, currency, vat_rate, discount_type, discount_value, discount_amount, subtotal_ht, total_ht, total_vat, total_ttc, amount_paid, credited_total, balance_due, refund_due, is_overdue, is_expired, version]
       properties:
         id:
           type: string
           format: uuid
         type:
           type: string
+          enum: [quote, invoice, credit_note]
         status:
           type: string
+          enum: [draft, sent, paid, overdue, cancelled]
         invoice_number:
           type: string
           nullable: true
+          description: Attribué à l'émission ; null pour un brouillon.
         client_id:
           type: string
           format: uuid
-          nullable: true
         project_id:
           type: string
           format: uuid
@@ -14990,56 +14906,47 @@ components:
           type: string
           format: uuid
           nullable: true
+          description: Devis d'origine d'une facture, facture d'origine d'un avoir.
         issue_date:
           type: string
-          description: Date ISO 8601.
-          nullable: true
+          format: date
         due_date:
           type: string
-          description: Date ISO 8601.
+          format: date
           nullable: true
         valid_until:
           type: string
-          description: Date ISO 8601.
+          format: date
           nullable: true
         currency:
           type: string
         vat_rate:
           type: number
-          nullable: true
+          description: Fraction (0.2 = 20 %).
         discount_type:
           type: string
+          enum: [percent, amount]
           nullable: true
         discount_value:
-          type: string
-          nullable: true
+          type: number
         discount_amount:
           type: number
-          nullable: true
         subtotal_ht:
           type: number
-          nullable: true
         total_ht:
           type: number
-          nullable: true
         total_vat:
           type: number
-          nullable: true
         total_ttc:
           type: number
-          nullable: true
         amount_paid:
           type: number
-          nullable: true
         credited_total:
           type: number
-          nullable: true
         balance_due:
           type: number
-          nullable: true
         refund_due:
           type: number
-          nullable: true
         is_overdue:
           type: boolean
         is_expired:
@@ -15058,10 +14965,11 @@ components:
           nullable: true
         paid_at:
           type: string
-          format: date-time
+          format: date
           nullable: true
         payment_method:
           type: string
+          enum: [virement, cheque, especes, mobile_money, autre]
           nullable: true
         notes:
           type: string
@@ -15074,10 +14982,22 @@ components:
           nullable: true
         client:
           type: object
-          additionalProperties: true
+          required: [id, company_name]
+          properties:
+            id:
+              type: string
+              format: uuid
+            company_name:
+              type: string
         project:
           type: object
-          additionalProperties: true
+          required: [id, title]
+          properties:
+            id:
+              type: string
+              format: uuid
+            title:
+              type: string
         version:
           type: integer
         created_at:
@@ -15087,145 +15007,115 @@ components:
           type: string
           format: date-time
     InvoiceDetail:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        type:
-          type: string
-        status:
-          type: string
-        invoice_number:
-          type: string
-          nullable: true
-        client_id:
-          type: string
-          format: uuid
-          nullable: true
-        project_id:
-          type: string
-          format: uuid
-          nullable: true
-        source_document_id:
-          type: string
-          format: uuid
-          nullable: true
-        issue_date:
-          type: string
-          description: Date ISO 8601.
-          nullable: true
-        due_date:
-          type: string
-          description: Date ISO 8601.
-          nullable: true
-        valid_until:
-          type: string
-          description: Date ISO 8601.
-          nullable: true
-        currency:
-          type: string
-        vat_rate:
-          type: number
-          nullable: true
-        discount_type:
-          type: string
-          nullable: true
-        discount_value:
-          type: string
-          nullable: true
-        discount_amount:
-          type: number
-          nullable: true
-        subtotal_ht:
-          type: number
-          nullable: true
-        total_ht:
-          type: number
-          nullable: true
-        total_vat:
-          type: number
-          nullable: true
-        total_ttc:
-          type: number
-          nullable: true
-        amount_paid:
-          type: number
-          nullable: true
-        credited_total:
-          type: number
-          nullable: true
-        balance_due:
-          type: number
-          nullable: true
-        refund_due:
-          type: number
-          nullable: true
-        is_overdue:
-          type: boolean
-        is_expired:
-          type: boolean
-        accepted_at:
-          type: string
-          format: date-time
-          nullable: true
-        rejected_at:
-          type: string
-          format: date-time
-          nullable: true
-        sent_at:
-          type: string
-          format: date-time
-          nullable: true
-        paid_at:
-          type: string
-          format: date-time
-          nullable: true
-        payment_method:
-          type: string
-          nullable: true
-        notes:
-          type: string
-          nullable: true
-        payment_terms:
-          type: string
-          nullable: true
-        footer:
-          type: string
-          nullable: true
-        client:
-          type: object
-          additionalProperties: true
-        project:
-          type: object
-          additionalProperties: true
-        version:
-          type: integer
-        created_at:
-          type: string
-          format: date-time
-        updated_at:
-          type: string
-          format: date-time
-        items:
-          type: array
+      allOf:
+      - $ref: '#/components/schemas/Invoice'
+      - type: object
+        required: [items, vat_breakdown, seller, client_details, source]
+        properties:
           items:
-            $ref: '#/components/schemas/InvoiceItem'
-        vat_breakdown:
-          type: array
-          items: {}
-        seller:
-          type: string
-          nullable: true
-        client_details:
-          type: string
-          nullable: true
-        source:
-          type: object
-          additionalProperties: true
-          nullable: true
+            type: array
+            items:
+              $ref: '#/components/schemas/InvoiceItem'
+          vat_breakdown:
+            type: array
+            items:
+              type: object
+              required: [rate, base_ht, vat]
+              properties:
+                rate:
+                  type: number
+                base_ht:
+                  type: number
+                vat:
+                  type: number
+          seller:
+            type: object
+            description: Entreprise figée à l'émission (données actuelles pour un brouillon).
+            required: [name]
+            properties:
+              name:
+                type: string
+              address:
+                type: string
+                nullable: true
+              phone:
+                type: string
+                nullable: true
+              website_url:
+                type: string
+                nullable: true
+              tax_info:
+                type: string
+                nullable: true
+              nif:
+                type: string
+                nullable: true
+              stat:
+                type: string
+                nullable: true
+              rcs:
+                type: string
+                nullable: true
+              bank_name:
+                type: string
+                nullable: true
+              bank_account_holder:
+                type: string
+                nullable: true
+              bank_account_number:
+                type: string
+                nullable: true
+              bank_swift:
+                type: string
+                nullable: true
+              mobile_money_details:
+                type: string
+                nullable: true
+              invoice_footer:
+                type: string
+                nullable: true
+          client_details:
+            type: object
+            description: Client figé à l'émission (données actuelles pour un brouillon).
+            required: [company_name]
+            properties:
+              company_name:
+                type: string
+              contact_name:
+                type: string
+                nullable: true
+              email:
+                type: string
+                nullable: true
+              phone:
+                type: string
+                nullable: true
+              address:
+                type: string
+                nullable: true
+              nif:
+                type: string
+                nullable: true
+              stat:
+                type: string
+                nullable: true
+          source:
+            type: object
+            nullable: true
+            required: [id, type, invoice_number]
+            properties:
+              id:
+                type: string
+                format: uuid
+              type:
+                type: string
+                enum: [quote, invoice, credit_note]
+              invoice_number:
+                type: string
+                nullable: true
     InvoiceItem:
       type: object
+      required: [id, position, description, quantity, unit, unit_price, vat_rate, discount_type, discount_value, discount_amount, total_ht]
       properties:
         id:
           type: string
@@ -15234,33 +15124,28 @@ components:
           type: integer
         description:
           type: string
-          nullable: true
         quantity:
           type: number
-          nullable: true
         unit:
           type: string
           nullable: true
         unit_price:
           type: number
-          nullable: true
         vat_rate:
           type: number
-          nullable: true
         discount_type:
           type: string
+          enum: [percent, amount]
           nullable: true
         discount_value:
-          type: string
-          nullable: true
+          type: number
         discount_amount:
           type: number
-          nullable: true
         total_ht:
           type: number
-          nullable: true
     InvoicePayment:
       type: object
+      required: [id, invoice_id, amount, paid_at, method, reference, notes, created_at]
       properties:
         id:
           type: string
@@ -15268,17 +15153,14 @@ components:
         invoice_id:
           type: string
           format: uuid
-          nullable: true
         amount:
           type: number
-          nullable: true
         paid_at:
           type: string
-          format: date-time
-          nullable: true
+          format: date
         method:
           type: string
-          nullable: true
+          enum: [virement, cheque, especes, mobile_money, autre]
         reference:
           type: string
           nullable: true
@@ -15290,11 +15172,81 @@ components:
           nullable: true
         creator:
           type: object
-          additionalProperties: true
           nullable: true
+          required: [id, name]
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
         created_at:
           type: string
           format: date-time
+    InvoicePaymentResult:
+      type: object
+      required: [payment, invoice]
+      properties:
+        payment:
+          $ref: '#/components/schemas/InvoicePayment'
+        invoice:
+          $ref: '#/components/schemas/InvoiceDetail'
+    InvoiceConvertResult:
+      allOf:
+      - $ref: '#/components/schemas/InvoiceDetail'
+      - type: object
+        required: [already_converted]
+        properties:
+          already_converted:
+            type: boolean
+            description: true si le devis avait déjà été converti (facture existante renvoyée).
+    InvoiceSendResult:
+      allOf:
+      - $ref: '#/components/schemas/InvoiceDetail'
+      - type: object
+        required: [email]
+        properties:
+          email:
+            type: object
+            required: [sent_to, issued_now]
+            properties:
+              sent_to:
+                type: string
+              issued_now:
+                type: boolean
+                description: true si le brouillon a été émis par cet envoi.
+    InvoiceCurrencyTotals:
+      type: object
+      description: Totaux d'une devise sur tous les documents du filtre (pas seulement la page).
+      required: [currency, count, total_ht, total_vat, total_ttc, amount_paid, credited_total, balance_due]
+      properties:
+        currency:
+          type: string
+        count:
+          type: integer
+        total_ht:
+          type: number
+        total_vat:
+          type: number
+        total_ttc:
+          type: number
+        amount_paid:
+          type: number
+        credited_total:
+          type: number
+        balance_due:
+          type: number
+          description: Restant dû des factures émises non soldées.
+    InvoiceListMeta:
+      allOf:
+      - $ref: '#/components/schemas/PaginationMeta'
+      - type: object
+        required: [totals]
+        properties:
+          totals:
+            type: array
+            items:
+              $ref: '#/components/schemas/InvoiceCurrencyTotals'
     Label:
       type: object
       properties:
@@ -15308,86 +15260,158 @@ components:
           nullable: true
     LeaveBalanceLine:
       type: object
+      required: [leave_type, year, has_quota, allowance_days, used_days, pending_days, remaining_days]
       properties:
         leave_type:
           type: object
-          additionalProperties: true
-        year:
-          type: integer
-        has_quota:
-          type: boolean
-        allowance_days:
-          type: number
-          nullable: true
-        used_days:
-          type: number
-        pending_days:
-          type: number
-        remaining_days:
-          type: number
-          nullable: true
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+        year: { type: integer }
+        has_quota: { type: boolean, description: "false : type sans quota annuel (jamais bloqué)." }
+        allowance_days: { type: number, nullable: true }
+        used_days: { type: number, description: Jours approuvés. }
+        pending_days: { type: number, description: Jours en attente (déjà réservés). }
+        remaining_days: { type: number, nullable: true }
+    LeaveBalances:
+      type: object
+      required: [user_id, year, balances]
+      properties:
+        user_id: { type: string, format: uuid }
+        year: { type: integer }
+        balances:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeaveBalanceLine'
     LeaveRequest:
       type: object
+      required: [id, user_id, leave_type_id, start_date, end_date, start_half_day, end_half_day, days_count, reason, status, reviewed_by, reviewed_at, review_comment, user, leave_type, created_at]
       properties:
-        id:
-          type: string
-          format: uuid
-        user_id:
-          type: string
-          format: uuid
-        leave_type_id:
-          type: string
-          format: uuid
-        start_date:
-          type: string
-          format: date
-        end_date:
-          type: string
-          format: date
-        start_half_day:
-          type: boolean
-        end_half_day:
-          type: boolean
-        days_count:
-          type: number
-        reason:
-          type: string
-          nullable: true
-        status:
-          type: string
-          enum:
-          - pending
-          - approved
-          - rejected
-          - cancelled
-        reviewed_by:
-          type: string
-          format: uuid
-          nullable: true
-        reviewed_at:
-          type: string
-          format: date-time
-          nullable: true
-        review_comment:
-          type: string
-          nullable: true
+        id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        leave_type_id: { type: string, format: uuid }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date }
+        start_half_day: { type: boolean, description: "true : le premier jour ne compte que l'après-midi." }
+        end_half_day: { type: boolean, description: "true : le dernier jour ne compte que le matin." }
+        days_count: { type: number, description: Jours ouvrés décomptés (demi-journées comprises). }
+        reason: { type: string, nullable: true }
+        status: { type: string, enum: [pending, approved, rejected, cancelled] }
+        reviewed_by: { type: string, format: uuid, nullable: true }
+        reviewed_at: { type: string, format: date-time, nullable: true }
+        review_comment: { type: string, nullable: true }
         user:
-          $ref: '#/components/schemas/Person'
+          type: object
+          required: [id, name, avatar_url, job_title]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            avatar_url: { type: string, nullable: true }
+            job_title: { type: string, nullable: true }
         leave_type:
           type: object
-          additionalProperties: true
-        created_at:
-          type: string
-          format: date-time
-        balance:
-          type: object
-          additionalProperties: true
-          nullable: true
-        team_overlaps:
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+        created_at: { type: string, format: date-time }
+    LeaveRequestDetail:
+      allOf:
+      - $ref: '#/components/schemas/LeaveRequest'
+      - type: object
+        required: [balance]
+        properties:
+          balance:
+            allOf:
+            - $ref: '#/components/schemas/LeaveBalanceLine'
+            nullable: true
+            description: Solde du demandeur pour ce type et l'année du début (null sans quota).
+          team_overlaps:
+            type: array
+            description: Admin et manager seulement — absences approuvées d'autres personnes sur la période.
+            items:
+              type: object
+              required: [request_id, user, leave_type, start_date, end_date, days_count, same_job_title]
+              properties:
+                request_id: { type: string, format: uuid }
+                user:
+                  $ref: '#/components/schemas/LeavePerson'
+                leave_type:
+                  type: object
+                  required: [id, name]
+                  properties:
+                    id: { type: string, format: uuid }
+                    name: { type: string }
+                start_date: { type: string, format: date }
+                end_date: { type: string, format: date }
+                days_count: { type: number }
+                same_job_title: { type: boolean }
+    LeavePerson:
+      type: object
+      required: [id, name, avatar_url, job_title]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        avatar_url: { type: string, nullable: true }
+        job_title: { type: string, nullable: true }
+    LeaveCalendar:
+      type: object
+      required: [view, from, to, absences, days, conflicts]
+      properties:
+        view: { type: string, enum: [month, week] }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        absences:
           type: array
           items:
             type: object
-            additionalProperties: true
+            required: [request_id, user, start_date, end_date, start_half_day, end_half_day, days_count]
+            properties:
+              request_id: { type: string, format: uuid }
+              user:
+                $ref: '#/components/schemas/LeavePerson'
+              leave_type:
+                type: object
+                description: Admin et manager seulement.
+                required: [id, name]
+                properties:
+                  id: { type: string, format: uuid }
+                  name: { type: string }
+              start_date: { type: string, format: date }
+              end_date: { type: string, format: date }
+              start_half_day: { type: boolean }
+              end_half_day: { type: boolean }
+              days_count: { type: number }
+        days:
+          type: array
+          items:
+            type: object
+            required: [date, is_working_day, absent_count, absent]
+            properties:
+              date: { type: string, format: date }
+              is_working_day: { type: boolean }
+              absent_count: { type: integer }
+              absent:
+                type: array
+                items:
+                  type: object
+                  required: [user_id, fraction]
+                  properties:
+                    user_id: { type: string, format: uuid }
+                    fraction: { type: number, description: "1 : journée entière ; 0.5 : demi-journée." }
+        conflicts:
+          type: array
+          description: Jours où au moins deux personnes du même poste sont absentes.
+          items:
+            type: object
+            required: [date, job_title, user_ids]
+            properties:
+              date: { type: string, format: date }
+              job_title: { type: string }
+              user_ids:
+                type: array
+                items: { type: string, format: uuid }
     LeaveType:
       type: object
       properties:
@@ -15401,34 +15425,66 @@ components:
           nullable: true
     LinkedDocument:
       type: object
+      required: [id, type, status, invoice_number, issue_date, total_ttc, currency]
       properties:
         id:
           type: string
           format: uuid
         type:
           type: string
+          enum: [quote, invoice, credit_note]
         status:
           type: string
+          enum: [draft, sent, paid, overdue, cancelled]
         invoice_number:
           type: string
           nullable: true
         issue_date:
           type: string
-          description: Date ISO 8601.
-          nullable: true
+          format: date
         total_ttc:
           type: number
-          nullable: true
         currency:
           type: string
+    LinkedDocuments:
+      type: object
+      required: [source, derived]
+      properties:
+        source:
+          allOf:
+          - $ref: '#/components/schemas/LinkedDocument'
+          nullable: true
+        derived:
+          type: array
+          items:
+            $ref: '#/components/schemas/LinkedDocument'
     Notification:
       type: object
+      required:
+      - id
+      - type
+      - title
+      - content
+      - is_read
+      - created_at
       properties:
         id:
           type: string
           format: uuid
         type:
           type: string
+          enum:
+          - task_assigned
+          - task_status_changed
+          - project_status_changed
+          - task_mention
+          - leave_request_created
+          - leave_request_decided
+          - training_request_created
+          - training_request_decided
+          - invoice_overdue
+          - expense_due
+          - article_published
         title:
           type: string
         content:
@@ -15442,9 +15498,58 @@ components:
         redirect_url:
           type: string
           nullable: true
+          description: Chemin relatif du frontend (ex. /tasks/<id>).
         created_at:
           type: string
           format: date-time
+    NotificationPreference:
+      type: object
+      required:
+      - type
+      - label
+      - description
+      - in_app
+      - email
+      properties:
+        type:
+          type: string
+          enum:
+          - task_assigned
+          - task_status_changed
+          - project_status_changed
+          - task_mention
+          - leave_request_created
+          - leave_request_decided
+          - training_request_created
+          - training_request_decided
+          - invoice_overdue
+          - expense_due
+          - article_published
+        label:
+          type: string
+        description:
+          type: string
+        in_app:
+          type: boolean
+        email:
+          type: boolean
+    NotificationUnreadCount:
+      type: object
+      required:
+      - unread_count
+      properties:
+        unread_count:
+          type: integer
+    NotificationReadAllResult:
+      type: object
+      required:
+      - updated
+      - unread_count
+      properties:
+        updated:
+          type: integer
+        unread_count:
+          type: integer
     PaginationMeta:
       type: object
       additionalProperties: true
@@ -15460,69 +15565,32 @@ components:
       description: Pagination. Certaines listes ajoutent des champs (ex. `totals`).
     PayrollRule:
       type: object
+      required: [id, code, label, item_type, rule_type, base_kind, rate, fixed_amount, base_cap, rounding_step, brackets, family_reduction, minimum_amount, reduces_taxable_income, position, effective_from, effective_to, is_active, created_at, updated_at]
       properties:
-        id:
-          type: string
-          format: uuid
-        code:
-          type: string
-        label:
-          type: string
-        item_type:
-          type: string
-          enum:
-          - earning
-          - deduction
-        rule_type:
-          type: string
-          enum:
-          - rate
-          - fixed
-          - progressive
-        base_kind:
-          type: string
-          nullable: true
-        rate:
-          type: number
-          nullable: true
-        fixed_amount:
-          type: number
-          nullable: true
-        base_cap:
-          type: number
-          nullable: true
-        rounding_step:
-          type: number
-          nullable: true
+        id: { type: string, format: uuid }
+        code: { type: string }
+        label: { type: string }
+        item_type: { type: string, enum: [earning, deduction] }
+        rule_type: { type: string, enum: [rate, fixed, progressive] }
+        base_kind: { type: string, enum: [base_salary, gross, taxable_income], nullable: true }
+        rate: { type: number, nullable: true }
+        fixed_amount: { type: number, nullable: true }
+        base_cap: { type: number, nullable: true }
+        rounding_step: { type: number, nullable: true }
         brackets:
           type: array
+          nullable: true
           items:
             $ref: '#/components/schemas/RuleBracketDto'
-          nullable: true
-        family_reduction:
-          type: number
-        minimum_amount:
-          type: number
-          nullable: true
-        reduces_taxable_income:
-          type: boolean
-        position:
-          type: integer
-        effective_from:
-          type: string
-          format: date
-        effective_to:
-          type: string
-          format: date
-          nullable: true
-        is_active:
-          type: boolean
-        created_at:
-          type: string
-          format: date-time
-        updated_at:
-          type: string
-          format: date-time
+        family_reduction: { type: number }
+        minimum_amount: { type: number, nullable: true }
+        reduces_taxable_income: { type: boolean }
+        position: { type: integer }
+        effective_from: { type: string, format: date }
+        effective_to: { type: string, format: date, nullable: true }
+        is_active: { type: boolean }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
     Person:
       type: object
       properties:
@@ -15676,137 +15744,143 @@ components:
             $ref: '#/components/schemas/ProjectProfitability'
     Salary:
       type: object
+      required: [id, user_id, month, month_label, status, payment_date, payment_method, base_salary, dependents_count, gross_salary, total_deductions, net_salary, created_at, updated_at]
       properties:
-        id:
-          type: string
-          format: uuid
-        user_id:
-          type: string
-          format: uuid
-        month:
-          type: string
-          pattern: ^\d{4}-(0[1-9]|1[0-2])$
-          example: 2026-05
-        month_label:
-          type: string
-        status:
-          type: string
-          enum:
-          - pending
-          - paid
-          - cancelled
-        payment_date:
-          type: string
-          format: date
-          nullable: true
-        payment_method:
-          type: string
-          nullable: true
-        base_salary:
-          type: number
-        dependents_count:
-          type: integer
-        gross_salary:
-          type: number
-        total_deductions:
-          type: number
-        net_salary:
-          type: number
-        notes:
-          type: string
-          nullable: true
+        id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        month: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$', example: 2026-05 }
+        month_label: { type: string, description: "Exemple : mai 2026." }
+        status: { type: string, enum: [pending, paid, cancelled] }
+        payment_date: { type: string, format: date, nullable: true }
+        payment_method: { type: string, enum: [virement, cheque, especes, mobile_money, autre], nullable: true }
+        base_salary: { type: number }
+        dependents_count: { type: integer }
+        gross_salary: { type: number }
+        total_deductions: { type: number }
+        net_salary: { type: number }
+        notes: { type: string, nullable: true, description: "Admin seulement (absent de « mes bulletins »)." }
         employee:
-          type: object
-          additionalProperties: true
-        created_at:
-          type: string
-          format: date-time
-        updated_at:
-          type: string
-          format: date-time
-    SalaryDetail:
+          $ref: '#/components/schemas/PayrollEmployee'
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    PayrollEmployee:
       type: object
+      description: Présent quand la personne est chargée (liste et fiche admin).
+      required: [id, name, avatar_url, job_title, matricule]
       properties:
-        id:
-          type: string
-          format: uuid
-        user_id:
-          type: string
-          format: uuid
-        month:
-          type: string
-          pattern: ^\d{4}-(0[1-9]|1[0-2])$
-          example: 2026-05
-        month_label:
-          type: string
-        status:
-          type: string
-          enum:
-          - pending
-          - paid
-          - cancelled
-        payment_date:
-          type: string
-          format: date
-          nullable: true
-        payment_method:
-          type: string
-          nullable: true
-        base_salary:
-          type: number
-        dependents_count:
-          type: integer
-        gross_salary:
-          type: number
-        total_deductions:
-          type: number
-        net_salary:
-          type: number
-        notes:
-          type: string
-          nullable: true
-        employee:
-          type: object
-          additionalProperties: true
-        currency:
-          type: string
-        items:
-          type: array
+        id: { type: string, format: uuid }
+        name: { type: string }
+        avatar_url: { type: string, nullable: true }
+        job_title: { type: string, nullable: true }
+        matricule: { type: string, nullable: true }
+    SalaryDetail:
+      allOf:
+      - $ref: '#/components/schemas/Salary'
+      - type: object
+        required: [currency, items]
+        properties:
+          currency: { type: string, example: MGA }
           items:
-            $ref: '#/components/schemas/SalaryItem'
-        created_at:
-          type: string
-          format: date-time
-        updated_at:
-          type: string
-          format: date-time
+            type: array
+            items:
+              $ref: '#/components/schemas/SalaryItem'
     SalaryItem:
       type: object
+      required: [id, position, type, code, label, base_amount, rate, amount, is_manual]
       properties:
-        id:
-          type: string
-          format: uuid
-        position:
-          type: integer
-        type:
-          type: string
-          enum:
-          - earning
-          - deduction
-        code:
-          type: string
-        label:
-          type: string
-        base_amount:
-          type: number
-          nullable: true
-        rate:
-          type: number
-          nullable: true
-        amount:
-          type: number
-        is_manual:
-          type: boolean
+        id: { type: string, format: uuid }
+        position: { type: integer }
+        type: { type: string, enum: [earning, deduction] }
+        code: { type: string }
+        label: { type: string }
+        base_amount: { type: number, nullable: true }
+        rate: { type: number, nullable: true, description: "Fraction : 0.01 = 1 %." }
+        amount: { type: number }
+        is_manual: { type: boolean, description: "Ligne saisie à la main (sinon calculée par une règle)." }
+    SalaryTotals:
+      type: object
+      description: Totaux du filtre (bulletins annulés exclus des montants).
+      required: [count, gross, deductions, net, paid_net, pending_net]
+      properties:
+        currency: { type: string, description: Absent de « mes bulletins ». }
+        count: { type: integer }
+        gross: { type: number }
+        deductions: { type: number }
+        net: { type: number }
+        paid_net: { type: number }
+        pending_net: { type: number }
+    SalaryListMeta:
+      allOf:
+      - $ref: '#/components/schemas/PaginationMeta'
+      - type: object
+        required: [totals]
+        properties:
+          totals:
+            $ref: '#/components/schemas/SalaryTotals'
+    PayrollSummary:
+      type: object
+      required: [currency, from, to, months]
+      properties:
+        currency: { type: string }
+        from: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$', example: 2026-05 }
+        to: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$', example: 2026-05 }
+        months:
+          type: array
+          items:
+            type: object
+            required: [month, count, gross, deductions, net, paid_net, pending_net, net_change_percent]
+            properties:
+              month: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$', example: 2026-05 }
+              count: { type: integer }
+              gross: { type: number }
+              deductions: { type: number }
+              net: { type: number }
+              paid_net: { type: number }
+              pending_net: { type: number }
+              net_change_percent: { type: number, nullable: true, description: "Évolution du net par rapport au mois précédent, en % (null sans base)." }
+    SalaryGenerationResult:
+      type: object
+      required: [month, created, skipped, already_existing]
+      properties:
+        month: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$', example: 2026-05 }
+        created:
+          type: array
+          items:
+            type: object
+            required: [user_id, name, salary_id, net_salary]
+            properties:
+              user_id: { type: string, format: uuid }
+              name: { type: string }
+              salary_id: { type: string, format: uuid }
+              net_salary: { type: number }
+        skipped:
+          type: array
+          items:
+            type: object
+            required: [user_id, name, reason]
+            properties:
+              user_id: { type: string, format: uuid }
+              name: { type: string }
+              reason: { type: string, enum: [no_base_salary, negative_net, invalid_amounts] }
+        already_existing: { type: integer, description: Personnes qui avaient déjà un bulletin ce mois-là. }
+    PayrollPresetResult:
+      type: object
+      required: [preset, label, created, skipped]
+      properties:
+        preset: { type: string }
+        label: { type: string }
+        created:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayrollRule'
+        skipped:
+          type: array
+          items:
+            type: object
+            required: [code, reason]
+            properties:
+              code: { type: string }
+              reason: { type: string, enum: [already_installed, overlaps_active_rule] }
     SavedView:
       type: object
       properties:
@@ -15869,27 +15943,21 @@ components:
           type: boolean
     StructureElement:
       type: object
+      required: [id, type_id, value, description, created_at, updated_at]
       properties:
-        id:
-          type: string
-          format: uuid
-        type_id:
-          type: string
-          format: uuid
+        id: { type: string, format: uuid }
+        type_id: { type: string, format: uuid }
         type:
           type: object
-          additionalProperties: true
-        value:
-          type: string
-        description:
-          type: string
-          nullable: true
-        created_at:
-          type: string
-          format: date-time
-        updated_at:
-          type: string
-          format: date-time
+          required: [id, name, slug]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            slug: { type: string }
+        value: { type: string }
+        description: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
     StructureElementType:
       type: object
       properties:
@@ -16218,41 +16286,50 @@ components:
           type: integer
     TrainingRequest:
       type: object
+      required: [id, user_id, training_name, description, status, reviewed_by, reviewed_at, review_comment, user, created_at]
       properties:
-        id:
-          type: string
-          format: uuid
-        user_id:
-          type: string
-          format: uuid
-        training_name:
-          type: string
-        description:
-          type: string
-          nullable: true
-        status:
-          type: string
-          enum:
-          - pending
-          - approved
-          - rejected
-          - cancelled
-        reviewed_by:
-          type: string
-          format: uuid
-          nullable: true
-        reviewed_at:
-          type: string
-          format: date-time
-          nullable: true
-        review_comment:
-          type: string
-          nullable: true
+        id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        training_name: { type: string }
+        description: { type: string, nullable: true }
+        status: { type: string, enum: [pending, approved, rejected, cancelled] }
+        reviewed_by: { type: string, format: uuid, nullable: true }
+        reviewed_at: { type: string, format: date-time, nullable: true }
+        review_comment: { type: string, nullable: true }
         user:
-          $ref: '#/components/schemas/Person'
-        created_at:
-          type: string
-          format: date-time
+          type: object
+          required: [id, name, avatar_url, job_title]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            avatar_url: { type: string, nullable: true }
+            job_title: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+    TrainingSummary:
+      type: object
+      required: [from, to, total, people]
+      properties:
+        from: { type: string, format: date, nullable: true }
+        to: { type: string, format: date, nullable: true }
+        total: { type: integer }
+        people:
+          type: array
+          items:
+            type: object
+            required: [user, count, trainings]
+            properties:
+              user:
+                $ref: '#/components/schemas/LeavePerson'
+              count: { type: integer }
+              trainings:
+                type: array
+                items:
+                  type: object
+                  required: [id, training_name, approved_at]
+                  properties:
+                    id: { type: string, format: uuid }
+                    training_name: { type: string }
+                    approved_at: { type: string, format: date-time, nullable: true }
     UserDetail:
       type: object
       properties:

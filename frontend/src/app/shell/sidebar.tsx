@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Link } from '@tanstack/react-router';
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +14,7 @@ import {
 } from '@/components/ui/sheet';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useAuthStore } from '@/features/auth';
+import { FavoritesNav } from '@/features/shortcuts';
 import { formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useNavigationCounters, type NavigationCounters } from './counters';
@@ -97,29 +99,33 @@ function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
 
   return (
     <nav aria-label={t('nav.mainLabel')} className="flex-1 space-y-4 overflow-y-auto px-2 py-3">
-      {sections.map((section) => (
-        <div key={section.id} className="space-y-0.5">
-          {section.label && !collapsed ? (
-            <p className="px-2 pb-1 text-xs font-medium text-sidebar-foreground/50">
-              {t(`nav.sections.${section.label}` as const)}
-            </p>
-          ) : null}
-          {section.label && collapsed ? (
-            <div className="mx-2 mb-1 border-t border-sidebar-border" />
-          ) : null}
-          <ul className="space-y-0.5">
-            {section.items.map((item) => (
-              <li key={item.id}>
-                <NavLink
-                  item={item}
-                  counters={counters}
-                  collapsed={collapsed}
-                  onNavigate={onNavigate}
-                />
-              </li>
-            ))}
-          </ul>
-        </div>
+      {sections.map((section, index) => (
+        <Fragment key={section.id}>
+          <div className="space-y-0.5">
+            {section.label && !collapsed ? (
+              <p className="px-2 pb-1 text-xs font-medium text-sidebar-foreground/50">
+                {t(`nav.sections.${section.label}` as const)}
+              </p>
+            ) : null}
+            {section.label && collapsed ? (
+              <div className="mx-2 mb-1 border-t border-sidebar-border" />
+            ) : null}
+            <ul className="space-y-0.5">
+              {section.items.map((item) => (
+                <li key={item.id}>
+                  <NavLink
+                    item={item}
+                    counters={counters}
+                    collapsed={collapsed}
+                    onNavigate={onNavigate}
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
+          {/* Favoris juste après l'accueil : l'accès le plus court à ce qui revient souvent. */}
+          {index === 0 ? <FavoritesNav collapsed={collapsed} onNavigate={onNavigate} /> : null}
+        </Fragment>
       ))}
     </nav>
   );

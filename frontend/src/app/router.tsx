@@ -21,11 +21,55 @@ import { safeRedirect } from '@/features/auth/safe-redirect';
 import { SessionEffects } from '@/features/auth/session-gate';
 import { AppShell } from './shell/app-shell';
 import { findNavItem, type NavLabel } from './shell/navigation';
-import { HomePage, ModulePlaceholder, ShellNotFound } from './shell/pages';
+import { ModulePlaceholder, ShellNotFound } from './shell/pages';
+import {
+  ArticleCreatePage,
+  ArticleEditPage,
+  ArticlePage,
+  ArticlesPage,
+  validateArticlesSearch,
+  validateNewArticleSearch,
+} from '@/features/articles';
 import { ClientPage, ClientsPage, validateClientsSearch } from '@/features/clients';
+import {
+  BOARD_OPERATION,
+  DashboardsPage,
+  HomeDashboardPage,
+  TAB_BOARDS,
+  validateDashboardSearch,
+  type TabBoard,
+} from '@/features/dashboards';
+import { ShortcutsSettingsPage } from '@/features/shortcuts';
+import { ImportsPage } from '@/features/imports';
 import { CompanyPage } from '@/features/company';
 import { FilesPage, validateFilesSearch } from '@/features/files';
 import { TasksPage, validateTasksSearch } from '@/features/tasks';
+import { NotificationsPage, validateNotificationsSearch } from '@/features/notifications';
+import {
+  InvoiceCreatePage,
+  InvoiceEditPage,
+  InvoicePage,
+  InvoicesPage,
+  validateInvoicesSearch,
+  validateNewInvoiceSearch,
+} from '@/features/invoices';
+import {
+  ExpenseCreatePage,
+  ExpenseEditPage,
+  ExpensePage,
+  ExpensesPage,
+  validateExpensesSearch,
+  validateNewExpenseSearch,
+} from '@/features/expenses';
+import {
+  MyPayslipPage,
+  MyPayslipsPage,
+  PayrollPage,
+  SalaryPage,
+  validatePayrollSearch,
+} from '@/features/payroll';
+import { LeavePage, LeaveRequestPage, validateLeaveSearch } from '@/features/leave';
+import { TrainingPage, TrainingsPage, validateTrainingsSearch } from '@/features/trainings';
 import {
   ProjectPage,
   ProjectsPage,
@@ -174,13 +218,48 @@ const homeRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/',
   staticData: { crumb: 'home' },
-  component: HomePage,
+  validateSearch: validateDashboardSearch,
+  component: HomeDashboardPage,
 });
+/** Premier tableau ouvert au rôle courant (l'ordre des onglets fait foi). */
+const firstBoard = (): TabBoard | undefined =>
+  TAB_BOARDS.find((board) => canCurrentUser(BOARD_OPERATION[board]));
+const dashboardsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/dashboards',
+  beforeLoad: () => {
+    const board = firstBoard();
+    if (!board) throw notFound();
+    throw redirect({ to: `/dashboards/${board}`, replace: true });
+  },
+});
+const boardRoute = (board: TabBoard, crumb: NavLabel) =>
+  createRoute({
+    getParentRoute: () => appRoute,
+    path: `/dashboards/${board}` as const,
+    staticData: { crumb },
+    validateSearch: validateDashboardSearch,
+    // Un tableau non ouvert au rôle n'existe pas pour lui (R17) : jamais d'écran vide ou de 403.
+    beforeLoad: guard(crumb),
+    component: () => <DashboardsPage board={board} />,
+  });
+const dashGeneralRoute = boardRoute('general', 'dashGeneral');
+const dashFinanceRoute = boardRoute('finance', 'dashFinance');
+const dashProjectsRoute = boardRoute('projects', 'dashProjects');
+const dashCrmRoute = boardRoute('crm', 'dashCrm');
+const dashHrRoute = boardRoute('hr', 'dashHr');
+const mySpaceRoute = boardRoute('me', 'mySpace');
 const profileRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/account/profile',
   staticData: { crumb: 'profile' },
   component: ProfilePage,
+});
+const shortcutSettingsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/account/shortcuts',
+  staticData: { crumb: 'shortcutSettings' },
+  component: ShortcutsSettingsPage,
 });
 const securityRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -194,8 +273,9 @@ const notificationsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/notifications',
   staticData: { crumb: 'notifications' },
+  validateSearch: validateNotificationsSearch,
   beforeLoad: guard('notifications'),
-  component: ModulePlaceholder,
+  component: NotificationsPage,
 });
 const tasksRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -204,6 +284,15 @@ const tasksRoute = createRoute({
   validateSearch: validateTasksSearch,
   beforeLoad: guard('tasks'),
   component: TasksPage,
+});
+/** Lien d'une notification ou d'un e-mail (`/tasks/<id>`) : la tâche s'ouvre dans le panneau. */
+const taskRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/tasks/$taskId',
+  staticData: { crumb: 'tasks' },
+  beforeLoad: ({ params }) => {
+    throw redirect({ to: '/tasks', search: { task: params.taskId }, replace: true });
+  },
 });
 const projectsRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -249,42 +338,148 @@ const invoicesRoute = createRoute({
   path: '/invoices',
   staticData: { crumb: 'invoices' },
   beforeLoad: guard('invoices'),
-  component: ModulePlaceholder,
+  validateSearch: validateInvoicesSearch,
+  component: InvoicesPage,
+});
+const newInvoiceRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/invoices/new',
+  staticData: { crumb: 'invoices' },
+  beforeLoad: guard('invoices'),
+  validateSearch: validateNewInvoiceSearch,
+  component: InvoiceCreatePage,
+});
+const invoiceRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/invoices/$invoiceId',
+  staticData: { crumb: 'invoices' },
+  beforeLoad: guard('invoices'),
+  component: InvoicePage,
+});
+const invoiceEditRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/invoices/$invoiceId/edit',
+  staticData: { crumb: 'invoices' },
+  beforeLoad: guard('invoices'),
+  component: InvoiceEditPage,
 });
 const expensesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/expenses',
   staticData: { crumb: 'expenses' },
   beforeLoad: guard('expenses'),
-  component: ModulePlaceholder,
+  validateSearch: validateExpensesSearch,
+  component: ExpensesPage,
+});
+const newExpenseRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/expenses/new',
+  staticData: { crumb: 'expenses' },
+  beforeLoad: guard('expenses'),
+  validateSearch: validateNewExpenseSearch,
+  component: ExpenseCreatePage,
+});
+const expenseRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/expenses/$expenseId',
+  staticData: { crumb: 'expenses' },
+  beforeLoad: guard('expenses'),
+  component: ExpensePage,
+});
+const expenseEditRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/expenses/$expenseId/edit',
+  staticData: { crumb: 'expenses' },
+  beforeLoad: guard('expenses'),
+  component: ExpenseEditPage,
 });
 const leaveRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/leave',
   staticData: { crumb: 'leave' },
   beforeLoad: guard('leave'),
-  component: ModulePlaceholder,
+  validateSearch: validateLeaveSearch,
+  component: LeavePage,
+});
+const leaveRequestRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/leave/$requestId',
+  staticData: { crumb: 'leave' },
+  beforeLoad: guard('leave'),
+  component: LeaveRequestPage,
 });
 const trainingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/trainings',
   staticData: { crumb: 'trainings' },
   beforeLoad: guard('trainings'),
-  component: ModulePlaceholder,
+  validateSearch: validateTrainingsSearch,
+  component: TrainingsPage,
+});
+const trainingRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/trainings/$requestId',
+  staticData: { crumb: 'trainings' },
+  beforeLoad: guard('trainings'),
+  component: TrainingPage,
+});
+/* Les notifications du serveur pointent vers les chemins de l'API (/leave-requests/<id>…). */
+const leaveRequestsAlias = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/leave-requests',
+  beforeLoad: () => {
+    throw redirect({ to: '/leave', replace: true });
+  },
+});
+const leaveRequestAlias = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/leave-requests/$requestId',
+  beforeLoad: ({ params }) => {
+    throw redirect({ to: '/leave/$requestId', params, replace: true });
+  },
+});
+const trainingRequestsAlias = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/training-requests',
+  beforeLoad: () => {
+    throw redirect({ to: '/trainings', replace: true });
+  },
+});
+const trainingRequestAlias = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/training-requests/$requestId',
+  beforeLoad: ({ params }) => {
+    throw redirect({ to: '/trainings/$requestId', params, replace: true });
+  },
 });
 const payrollRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/payroll',
   staticData: { crumb: 'payroll' },
   beforeLoad: guard('payroll'),
-  component: ModulePlaceholder,
+  validateSearch: validatePayrollSearch,
+  component: PayrollPage,
+});
+const salaryRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/payroll/$salaryId',
+  staticData: { crumb: 'payroll' },
+  beforeLoad: guard('payroll'),
+  component: SalaryPage,
 });
 const myPayslipsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/my-payslips',
   staticData: { crumb: 'myPayslips' },
   beforeLoad: guard('myPayslips'),
-  component: ModulePlaceholder,
+  component: MyPayslipsPage,
+});
+const myPayslipRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/my-payslips/$salaryId',
+  staticData: { crumb: 'myPayslips' },
+  beforeLoad: guard('myPayslips'),
+  component: MyPayslipPage,
 });
 const usersRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -315,7 +510,30 @@ const articlesRoute = createRoute({
   path: '/articles',
   staticData: { crumb: 'articles' },
   beforeLoad: guard('articles'),
-  component: ModulePlaceholder,
+  validateSearch: validateArticlesSearch,
+  component: ArticlesPage,
+});
+const newArticleRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/articles/new',
+  staticData: { crumb: 'articles' },
+  beforeLoad: guard('articles'),
+  validateSearch: validateNewArticleSearch,
+  component: ArticleCreatePage,
+});
+const articleRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/articles/$articleId',
+  staticData: { crumb: 'articles' },
+  beforeLoad: guard('articles'),
+  component: ArticlePage,
+});
+const articleEditRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/articles/$articleId/edit',
+  staticData: { crumb: 'articles' },
+  beforeLoad: guard('articles'),
+  component: ArticleEditPage,
 });
 const companyRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -329,7 +547,7 @@ const importsRoute = createRoute({
   path: '/imports',
   staticData: { crumb: 'imports' },
   beforeLoad: guard('imports'),
-  component: ModulePlaceholder,
+  component: ImportsPage,
 });
 const jobsRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -356,25 +574,51 @@ const routeTree = rootRoute.addChildren([
     invitationRoute,
   ]),
   appRoute.addChildren([
+    dashboardsRoute,
+    dashGeneralRoute,
+    dashFinanceRoute,
+    dashProjectsRoute,
+    dashCrmRoute,
+    dashHrRoute,
+    mySpaceRoute,
     homeRoute,
     profileRoute,
     securityRoute,
+    shortcutSettingsRoute,
     notificationsRoute,
     tasksRoute,
+    taskRoute,
     projectsRoute,
     projectRoute,
     clientsRoute,
     clientRoute,
     filesRoute,
     invoicesRoute,
+    newInvoiceRoute,
+    invoiceRoute,
+    invoiceEditRoute,
     expensesRoute,
+    newExpenseRoute,
+    expenseRoute,
+    expenseEditRoute,
     leaveRoute,
+    leaveRequestRoute,
+    leaveRequestsAlias,
+    leaveRequestAlias,
     trainingsRoute,
+    trainingRoute,
+    trainingRequestsAlias,
+    trainingRequestAlias,
     payrollRoute,
+    salaryRoute,
     myPayslipsRoute,
+    myPayslipRoute,
     usersRoute,
     directoryRoute,
     articlesRoute,
+    newArticleRoute,
+    articleRoute,
+    articleEditRoute,
     companyRoute,
     configListsRoute,
     importsRoute,

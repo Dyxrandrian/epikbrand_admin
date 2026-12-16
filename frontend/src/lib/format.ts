@@ -61,12 +61,38 @@ export function formatMoney(
 ): string {
   const number = toNumber(amount);
   if (number === null) return EMPTY_VALUE;
-  const digits = ZERO_DECIMAL_CURRENCIES.has(currency) ? 0 : undefined;
+  // L'Ariary s'affiche sans décimales, sauf un montant calculé qui garde des centimes (TVA, remise) :
+  // l'arrondir afficherait « 0 Ar » de reste à payer sur une facture non soldée.
+  const digits =
+    ZERO_DECIMAL_CURRENCIES.has(currency) && Number.isInteger(Math.round(number * 100) / 100)
+      ? 0
+      : ZERO_DECIMAL_CURRENCIES.has(currency)
+        ? 2
+        : undefined;
   return numberFormat({
     style: 'currency',
     currency,
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
+  }).format(number);
+}
+
+/**
+ * Montant court pour les tuiles de chiffres (« 59,4 M Ar ») : la largeur ne dépend plus du nombre
+ * de chiffres. Sous le million, le montant exact reste lisible et s'affiche tel quel.
+ */
+export function formatMoneyShort(
+  amount: Amount,
+  currency: string = getCompanyLocale().currency,
+): string {
+  const number = toNumber(amount);
+  if (number === null) return EMPTY_VALUE;
+  if (Math.abs(number) < 1_000_000) return formatMoney(number, currency);
+  return numberFormat({
+    style: 'currency',
+    currency,
+    notation: 'compact',
+    maximumFractionDigits: 1,
   }).format(number);
 }
 

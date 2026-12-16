@@ -12,6 +12,8 @@ import {
 } from '@/components/data/filter-bar';
 import type { DataColumn } from '@/components/data/table-features';
 import { Page } from '@/components/page';
+import { ExportMenu } from '@/features/imports';
+import { SavedViewsMenu } from '@/features/shortcuts';
 import { EmptyState } from '@/components/states/empty-state';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -150,12 +152,22 @@ export function ClientsPage() {
       title={t('clients.title')}
       description={t('clients.description')}
       actions={
-        canCreate ? (
-          <Button onClick={() => setCreateOpen(true)}>
-            <Plus />
-            {t('clients.create')}
-          </Button>
-        ) : null
+        <div className="flex flex-wrap items-center gap-2">
+          <ExportMenu resource="clients" filters={listParams(search)} filtered={filtersActive} />
+          <SavedViewsMenu
+            resource="clients"
+            search={search}
+            onApply={(next, { replace }) =>
+              void navigate({ search: next as typeof search, replace })
+            }
+          />
+          {canCreate ? (
+            <Button onClick={() => setCreateOpen(true)}>
+              <Plus />
+              {t('clients.create')}
+            </Button>
+          ) : null}
+        </div>
       }
     >
       <DataTable

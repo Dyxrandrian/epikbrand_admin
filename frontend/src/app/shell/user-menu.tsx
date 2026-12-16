@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
-import { Keyboard, LogOut, Monitor, Moon, Shield, Sun, UserRound } from 'lucide-react';
+import { Keyboard, LogOut, Monitor, Moon, Shield, Sun, UserRound, Settings2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { mediaUrl } from '@/api/media-url';
 import { isRole } from '@/api/permissions';
@@ -82,6 +82,10 @@ export function UserMenu() {
           <DropdownMenuItem onSelect={() => openShortcutsHelp(true)}>
             <Keyboard />
             {t('shell.shortcuts')}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void navigate({ to: '/account/shortcuts' })}>
+            <Settings2 />
+            {t('shell.shortcutSettings')}
           </DropdownMenuItem>
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>

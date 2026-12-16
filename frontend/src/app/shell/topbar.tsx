@@ -1,38 +1,13 @@
-import { Link } from '@tanstack/react-router';
-import { Bell, Menu, Search } from 'lucide-react';
+import { Menu, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/features/auth';
+import { NotificationBell } from '@/features/notifications';
 import { Breadcrumbs } from './breadcrumbs';
-import { useNavigationCounters } from './counters';
 import { displayKeys, useShortcuts } from './shortcuts';
 import { useShellUi } from './ui-store';
 import { UserMenu } from './user-menu';
-
-function NotificationBell() {
-  const { t } = useTranslation();
-  const { data: counters } = useNavigationCounters();
-  const unread = counters?.notifications?.unread ?? 0;
-  const label =
-    unread > 0 ? t('shell.notificationsUnread', { count: unread }) : t('shell.notifications');
-
-  return (
-    <Button variant="ghost" size="icon" asChild>
-      <Link to="/notifications" aria-label={label} title={label} className="relative">
-        <Bell />
-        {unread > 0 ? (
-          <span
-            aria-hidden
-            className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[0.625rem] leading-none font-medium text-destructive-foreground tabular-nums"
-          >
-            {unread > 99 ? '99+' : unread}
-          </span>
-        ) : null}
-      </Link>
-    </Button>
-  );
-}
 
 function SearchButton() {
   const { t } = useTranslation();

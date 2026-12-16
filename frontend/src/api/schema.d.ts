@@ -1508,6 +1508,14 @@ export interface paths {
          * Flux temps réel des notifications (SSE)
          * @description Flux `text/event-stream`. L'en-tête `Authorization` est requis : utilisez un client SSE basé sur `fetch`, pas `EventSource`. Le flux se ferme à l'expiration du jeton ; 5 connexions au maximum par utilisateur.
          *
+         *     Événements (données JSON) :
+         *     - `ready` : { unread_count } à l'ouverture ;
+         *     - `notification` : { notification: Notification, unread_count } (champ `id` SSE = id de la notification) ;
+         *     - `unread_count` : { unread_count } après lecture ou suppression, dans un autre onglet par exemple ;
+         *     - `token_expired` : { reconnect: true } à l'expiration du jeton, le flux se ferme ;
+         *     - `replaced` : { reason: 'too_many_connections' } : connexion la plus ancienne fermée au-delà de 5 ;
+         *     - `closed` : { reason: 'closed_by_server' } : fermeture par le serveur (déconnexion, compte désactivé).
+         *
          *     **Rôles** : tous les rôles authentifiés (les droits fins sont appliqués par ressource).
          *     **Limite** : 20 requête(s) par 60 s et par utilisateur.
          */
@@ -4874,29 +4882,40 @@ export interface components {
         };
         Article: {
             /** Format: uuid */
-            id?: string;
-            title?: string;
+            id: string;
+            title: string;
             /** Format: uuid */
-            section_id?: string;
+            section_id: string;
             /** Format: uuid */
-            category_id?: string | null;
-            section?: {
-                [key: string]: unknown;
+            category_id: string | null;
+            section: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                slug: string;
             } | null;
-            category?: {
-                [key: string]: unknown;
+            category: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                slug: string;
             } | null;
-            updated_by?: {
-                [key: string]: unknown;
+            updated_by: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                avatar_url: string | null;
             } | null;
             /** Format: date-time */
-            archived_at?: string | null;
-            version?: number;
+            archived_at: string | null;
+            /** @description À renvoyer telle quelle à la modification (verrouillage optimiste). */
+            version: number;
             /** Format: date-time */
-            created_at?: string;
+            created_at: string;
             /** Format: date-time */
-            updated_at?: string;
-            excerpt?: string;
+            updated_at: string;
+            /** @description Début du texte (liste seulement). */
+            excerpt: string;
         };
         ArticleCategory: {
             /** Format: uuid */
@@ -4906,29 +4925,46 @@ export interface components {
         };
         ArticleDetail: {
             /** Format: uuid */
-            id?: string;
-            title?: string;
+            id: string;
+            title: string;
             /** Format: uuid */
-            section_id?: string;
+            section_id: string;
             /** Format: uuid */
-            category_id?: string | null;
-            section?: {
-                [key: string]: unknown;
+            category_id: string | null;
+            section: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                slug: string;
             } | null;
-            category?: {
-                [key: string]: unknown;
+            category: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                slug: string;
             } | null;
-            updated_by?: {
-                [key: string]: unknown;
+            updated_by: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                avatar_url: string | null;
             } | null;
             /** Format: date-time */
-            archived_at?: string | null;
-            version?: number;
+            archived_at: string | null;
+            /** @description À renvoyer telle quelle à la modification (verrouillage optimiste). */
+            version: number;
             /** Format: date-time */
-            created_at?: string;
+            created_at: string;
             /** Format: date-time */
-            updated_at?: string;
-            content?: components["schemas"]["BlockNoteBlock"][];
+            updated_at: string;
+            /** @description Blocs BlockNote (editor.document). */
+            content: {
+                [key: string]: unknown;
+            }[];
+            /** @description Restauration d'une version seulement. */
+            restored_version?: number;
+            /** @description Restauration : images retirées car leur fichier n'existe plus. */
+            dropped_images?: number;
         };
         ArticleSection: {
             /** Format: uuid */
@@ -4937,23 +4973,52 @@ export interface components {
             slug?: string;
         };
         ArticleVersion: {
-            version?: number;
-            title?: string;
-            edited_by?: {
-                [key: string]: unknown;
+            version: number;
+            title: string;
+            edited_by: {
+                /** Format: uuid */
+                id: string;
+                name: string;
             } | null;
             /** Format: date-time */
-            created_at?: string;
+            created_at: string;
         };
-        ArticleVersionDetail: {
-            version?: number;
-            title?: string;
-            edited_by?: {
+        ArticleVersionDetail: components["schemas"]["ArticleVersion"] & {
+            content: {
                 [key: string]: unknown;
-            } | null;
-            /** Format: date-time */
-            created_at?: string;
-            content?: components["schemas"]["BlockNoteBlock"][];
+            }[];
+        };
+        ArticleNavigation: {
+            sections: components["schemas"]["ArticleNavigationEntry"][];
+            categories: components["schemas"]["ArticleNavigationEntry"][];
+            total: number;
+            uncategorized: number;
+        };
+        ArticleNavigationEntry: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            slug: string;
+            /** @description Articles actifs. */
+            count: number;
+        };
+        StructureGroup: {
+            type: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                slug: string;
+            };
+            elements: {
+                /** Format: uuid */
+                id: string;
+                value: string;
+                description: string | null;
+                /** Format: date-time */
+                created_at: string;
+                /** Format: date-time */
+                updated_at: string;
+            }[];
         };
         AuditLog: {
             /** Format: uuid */
@@ -5070,13 +5135,13 @@ export interface components {
         };
         Compensation: {
             /** Format: uuid */
-            user_id?: string;
-            name?: string;
-            avatar_url?: string | null;
-            job_title?: string | null;
-            matricule?: string | null;
-            base_salary?: number | null;
-            dependents_count?: number;
+            user_id: string;
+            name: string;
+            avatar_url: string | null;
+            job_title: string | null;
+            matricule: string | null;
+            base_salary: number | null;
+            dependents_count: number;
         };
         DirectoryGroup: {
             job_title?: string | null;
@@ -5112,50 +5177,68 @@ export interface components {
         };
         Expense: {
             /** Format: uuid */
-            id?: string;
-            title?: string;
-            supplier_name?: string;
+            id: string;
+            title: string;
+            supplier_name: string;
             /** Format: uuid */
-            category_id?: string | null;
+            category_id: string | null;
             /** Format: uuid */
-            project_id?: string | null;
+            project_id: string | null;
+            /**
+             * Format: uuid
+             * @description Personne concernée (note de frais) ; null pour une dépense de l'entreprise.
+             */
+            user_id: string | null;
+            amount_ht: number;
+            vat_amount: number;
+            amount_ttc: number;
+            /** @enum {string} */
+            status: "pending" | "paid" | "cancelled";
+            /** @description Note de frais en attente, pas encore validée par un manager. */
+            awaiting_validation: boolean;
+            is_recurring: boolean;
+            /** @enum {string|null} */
+            recurrence: "weekly" | "monthly" | "quarterly" | "yearly" | null;
             /** Format: uuid */
-            user_id?: string | null;
-            amount_ht?: number | null;
-            vat_amount?: number | null;
-            amount_ttc?: number | null;
-            status?: string;
-            awaiting_validation?: boolean;
-            is_recurring?: boolean;
-            recurrence?: string | null;
-            /** Format: uuid */
-            parent_expense_id?: string | null;
-            /** @description Date ISO 8601. */
-            expense_date?: string | null;
-            /** @description Date ISO 8601. */
-            due_date?: string | null;
-            is_overdue?: boolean;
+            parent_expense_id: string | null;
+            /** Format: date */
+            expense_date: string;
+            /** Format: date */
+            due_date: string | null;
+            is_overdue: boolean;
+            /** Format: date */
+            paid_at: string | null;
+            /** @enum {string|null} */
+            payment_method: "virement" | "cheque" | "especes" | "mobile_money" | "autre" | null;
+            has_receipt: boolean;
+            receipt_url: string | null;
             /** Format: date-time */
-            paid_at?: string | null;
-            payment_method?: string | null;
-            has_receipt?: boolean;
-            receipt_url?: string | null;
-            /** Format: date-time */
-            validated_at?: string | null;
-            validated_by?: string | null;
+            validated_at: string | null;
+            /** Format: uuid */
+            validated_by: string | null;
+            /** @description Présent avec include=category (toujours sur la fiche). */
             category?: {
-                [key: string]: unknown;
+                /** Format: uuid */
+                id: string;
+                name: string;
             } | null;
+            /** @description Présent avec include=project (toujours sur la fiche). */
             project?: {
-                [key: string]: unknown;
+                /** Format: uuid */
+                id: string;
+                title: string;
             } | null;
+            /** @description Présent avec include=user (toujours sur la fiche). */
             user?: {
-                [key: string]: unknown;
+                /** Format: uuid */
+                id: string;
+                name: string;
+                avatar_url?: string | null;
             } | null;
             /** Format: date-time */
-            created_at?: string;
+            created_at: string;
             /** Format: date-time */
-            updated_at?: string;
+            updated_at: string;
         };
         ExpenseCategory: {
             /** Format: uuid */
@@ -5163,63 +5246,41 @@ export interface components {
             name?: string;
             description?: string | null;
         };
-        ExpenseDetail: {
-            /** Format: uuid */
-            id?: string;
-            title?: string;
-            supplier_name?: string;
-            /** Format: uuid */
-            category_id?: string | null;
-            /** Format: uuid */
-            project_id?: string | null;
-            /** Format: uuid */
-            user_id?: string | null;
-            amount_ht?: number | null;
-            vat_amount?: number | null;
-            amount_ttc?: number | null;
-            status?: string;
-            awaiting_validation?: boolean;
-            is_recurring?: boolean;
-            recurrence?: string | null;
-            /** Format: uuid */
-            parent_expense_id?: string | null;
-            /** @description Date ISO 8601. */
-            expense_date?: string | null;
-            /** @description Date ISO 8601. */
-            due_date?: string | null;
-            is_overdue?: boolean;
-            /** Format: date-time */
-            paid_at?: string | null;
-            payment_method?: string | null;
-            has_receipt?: boolean;
-            receipt_url?: string | null;
-            /** Format: date-time */
-            validated_at?: string | null;
-            validated_by?: string | null;
-            category?: {
-                [key: string]: unknown;
+        ExpenseDetail: components["schemas"]["Expense"] & {
+            items: components["schemas"]["ExpenseItem"][];
+            receipt: {
+                /** Format: uuid */
+                id: string;
+                file_name: string;
+                file_type: string;
+                file_size: number;
+                /** @description Chemin privé ; à ouvrir via POST /files/{id}/link. */
+                url: string;
             } | null;
-            project?: {
-                [key: string]: unknown;
-            } | null;
-            user?: {
-                [key: string]: unknown;
-            } | null;
-            /** Format: date-time */
-            created_at?: string;
-            /** Format: date-time */
-            updated_at?: string;
-            items?: components["schemas"]["ExpenseItem"][];
-            receipt?: string | null;
         };
         ExpenseItem: {
             /** Format: uuid */
-            id?: string;
-            position?: number;
-            description?: string | null;
-            quantity?: number | null;
-            unit_price?: number | null;
-            line_total?: number | null;
+            id: string;
+            position: number;
+            description: string;
+            quantity: number;
+            unit_price: number;
+            /** @description Quantité × prix unitaire HT, arrondi au centime. */
+            line_total: number;
+        };
+        /** @description Totaux de toutes les dépenses du filtre (les montants globaux excluent les annulées). */
+        ExpenseTotals: {
+            currency: string;
+            count: number;
+            total_ht: number;
+            total_vat: number;
+            total_ttc: number;
+            paid_ttc: number;
+            pending_ttc: number;
+            cancelled_ttc: number;
+        };
+        ExpenseListMeta: components["schemas"]["PaginationMeta"] & {
+            totals: components["schemas"]["ExpenseTotals"];
         };
         File: {
             /** Format: uuid */
@@ -5264,156 +5325,181 @@ export interface components {
         };
         Invoice: {
             /** Format: uuid */
-            id?: string;
-            type?: string;
-            status?: string;
-            invoice_number?: string | null;
+            id: string;
+            /** @enum {string} */
+            type: "quote" | "invoice" | "credit_note";
+            /** @enum {string} */
+            status: "draft" | "sent" | "paid" | "overdue" | "cancelled";
+            /** @description Attribué à l'émission ; null pour un brouillon. */
+            invoice_number: string | null;
             /** Format: uuid */
-            client_id?: string | null;
+            client_id: string;
             /** Format: uuid */
             project_id?: string | null;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description Devis d'origine d'une facture, facture d'origine d'un avoir.
+             */
             source_document_id?: string | null;
-            /** @description Date ISO 8601. */
-            issue_date?: string | null;
-            /** @description Date ISO 8601. */
+            /** Format: date */
+            issue_date: string;
+            /** Format: date */
             due_date?: string | null;
-            /** @description Date ISO 8601. */
+            /** Format: date */
             valid_until?: string | null;
-            currency?: string;
-            vat_rate?: number | null;
-            discount_type?: string | null;
-            discount_value?: string | null;
-            discount_amount?: number | null;
-            subtotal_ht?: number | null;
-            total_ht?: number | null;
-            total_vat?: number | null;
-            total_ttc?: number | null;
-            amount_paid?: number | null;
-            credited_total?: number | null;
-            balance_due?: number | null;
-            refund_due?: number | null;
-            is_overdue?: boolean;
-            is_expired?: boolean;
+            currency: string;
+            /** @description Fraction (0.2 = 20 %). */
+            vat_rate: number;
+            /** @enum {string|null} */
+            discount_type: "percent" | "amount" | null;
+            discount_value: number;
+            discount_amount: number;
+            subtotal_ht: number;
+            total_ht: number;
+            total_vat: number;
+            total_ttc: number;
+            amount_paid: number;
+            credited_total: number;
+            balance_due: number;
+            refund_due: number;
+            is_overdue: boolean;
+            is_expired: boolean;
             /** Format: date-time */
             accepted_at?: string | null;
             /** Format: date-time */
             rejected_at?: string | null;
             /** Format: date-time */
             sent_at?: string | null;
-            /** Format: date-time */
+            /** Format: date */
             paid_at?: string | null;
-            payment_method?: string | null;
+            /** @enum {string|null} */
+            payment_method?: "virement" | "cheque" | "especes" | "mobile_money" | "autre" | null;
             notes?: string | null;
             payment_terms?: string | null;
             footer?: string | null;
             client?: {
-                [key: string]: unknown;
+                /** Format: uuid */
+                id: string;
+                company_name: string;
             };
             project?: {
-                [key: string]: unknown;
+                /** Format: uuid */
+                id: string;
+                title: string;
             };
-            version?: number;
+            version: number;
             /** Format: date-time */
             created_at?: string;
             /** Format: date-time */
             updated_at?: string;
         };
-        InvoiceDetail: {
-            /** Format: uuid */
-            id?: string;
-            type?: string;
-            status?: string;
-            invoice_number?: string | null;
-            /** Format: uuid */
-            client_id?: string | null;
-            /** Format: uuid */
-            project_id?: string | null;
-            /** Format: uuid */
-            source_document_id?: string | null;
-            /** @description Date ISO 8601. */
-            issue_date?: string | null;
-            /** @description Date ISO 8601. */
-            due_date?: string | null;
-            /** @description Date ISO 8601. */
-            valid_until?: string | null;
-            currency?: string;
-            vat_rate?: number | null;
-            discount_type?: string | null;
-            discount_value?: string | null;
-            discount_amount?: number | null;
-            subtotal_ht?: number | null;
-            total_ht?: number | null;
-            total_vat?: number | null;
-            total_ttc?: number | null;
-            amount_paid?: number | null;
-            credited_total?: number | null;
-            balance_due?: number | null;
-            refund_due?: number | null;
-            is_overdue?: boolean;
-            is_expired?: boolean;
-            /** Format: date-time */
-            accepted_at?: string | null;
-            /** Format: date-time */
-            rejected_at?: string | null;
-            /** Format: date-time */
-            sent_at?: string | null;
-            /** Format: date-time */
-            paid_at?: string | null;
-            payment_method?: string | null;
-            notes?: string | null;
-            payment_terms?: string | null;
-            footer?: string | null;
-            client?: {
-                [key: string]: unknown;
+        InvoiceDetail: components["schemas"]["Invoice"] & {
+            items: components["schemas"]["InvoiceItem"][];
+            vat_breakdown: {
+                rate: number;
+                base_ht: number;
+                vat: number;
+            }[];
+            /** @description Entreprise figée à l'émission (données actuelles pour un brouillon). */
+            seller: {
+                name: string;
+                address?: string | null;
+                phone?: string | null;
+                website_url?: string | null;
+                tax_info?: string | null;
+                nif?: string | null;
+                stat?: string | null;
+                rcs?: string | null;
+                bank_name?: string | null;
+                bank_account_holder?: string | null;
+                bank_account_number?: string | null;
+                bank_swift?: string | null;
+                mobile_money_details?: string | null;
+                invoice_footer?: string | null;
             };
-            project?: {
-                [key: string]: unknown;
+            /** @description Client figé à l'émission (données actuelles pour un brouillon). */
+            client_details: {
+                company_name: string;
+                contact_name?: string | null;
+                email?: string | null;
+                phone?: string | null;
+                address?: string | null;
+                nif?: string | null;
+                stat?: string | null;
             };
-            version?: number;
-            /** Format: date-time */
-            created_at?: string;
-            /** Format: date-time */
-            updated_at?: string;
-            items?: components["schemas"]["InvoiceItem"][];
-            vat_breakdown?: unknown[];
-            seller?: string | null;
-            client_details?: string | null;
-            source?: {
-                [key: string]: unknown;
+            source: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                type: "quote" | "invoice" | "credit_note";
+                invoice_number: string | null;
             } | null;
         };
         InvoiceItem: {
             /** Format: uuid */
-            id?: string;
-            position?: number;
-            description?: string | null;
-            quantity?: number | null;
-            unit?: string | null;
-            unit_price?: number | null;
-            vat_rate?: number | null;
-            discount_type?: string | null;
-            discount_value?: string | null;
-            discount_amount?: number | null;
-            total_ht?: number | null;
+            id: string;
+            position: number;
+            description: string;
+            quantity: number;
+            unit: string | null;
+            unit_price: number;
+            vat_rate: number;
+            /** @enum {string|null} */
+            discount_type: "percent" | "amount" | null;
+            discount_value: number;
+            discount_amount: number;
+            total_ht: number;
         };
         InvoicePayment: {
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** Format: uuid */
-            invoice_id?: string | null;
-            amount?: number | null;
-            /** Format: date-time */
-            paid_at?: string | null;
-            method?: string | null;
-            reference?: string | null;
-            notes?: string | null;
+            invoice_id: string;
+            amount: number;
+            /** Format: date */
+            paid_at: string;
+            /** @enum {string} */
+            method: "virement" | "cheque" | "especes" | "mobile_money" | "autre";
+            reference: string | null;
+            notes: string | null;
             created_by?: string | null;
             creator?: {
-                [key: string]: unknown;
+                /** Format: uuid */
+                id: string;
+                name: string;
             } | null;
             /** Format: date-time */
-            created_at?: string;
+            created_at: string;
+        };
+        InvoicePaymentResult: {
+            payment: components["schemas"]["InvoicePayment"];
+            invoice: components["schemas"]["InvoiceDetail"];
+        };
+        InvoiceConvertResult: components["schemas"]["InvoiceDetail"] & {
+            /** @description true si le devis avait déjà été converti (facture existante renvoyée). */
+            already_converted: boolean;
+        };
+        InvoiceSendResult: components["schemas"]["InvoiceDetail"] & {
+            email: {
+                sent_to: string;
+                /** @description true si le brouillon a été émis par cet envoi. */
+                issued_now: boolean;
+            };
+        };
+        /** @description Totaux d'une devise sur tous les documents du filtre (pas seulement la page). */
+        InvoiceCurrencyTotals: {
+            currency: string;
+            count: number;
+            total_ht: number;
+            total_vat: number;
+            total_ttc: number;
+            amount_paid: number;
+            credited_total: number;
+            /** @description Restant dû des factures émises non soldées. */
+            balance_due: number;
+        };
+        InvoiceListMeta: components["schemas"]["PaginationMeta"] & {
+            totals: components["schemas"]["InvoiceCurrencyTotals"][];
         };
         Label: {
             /** Format: uuid */
@@ -5422,49 +5508,138 @@ export interface components {
             color?: string | null;
         };
         LeaveBalanceLine: {
-            leave_type?: {
-                [key: string]: unknown;
+            leave_type: {
+                /** Format: uuid */
+                id: string;
+                name: string;
             };
-            year?: number;
-            has_quota?: boolean;
-            allowance_days?: number | null;
-            used_days?: number;
-            pending_days?: number;
-            remaining_days?: number | null;
+            year: number;
+            /** @description false : type sans quota annuel (jamais bloqué). */
+            has_quota: boolean;
+            allowance_days: number | null;
+            /** @description Jours approuvés. */
+            used_days: number;
+            /** @description Jours en attente (déjà réservés). */
+            pending_days: number;
+            remaining_days: number | null;
+        };
+        LeaveBalances: {
+            /** Format: uuid */
+            user_id: string;
+            year: number;
+            balances: components["schemas"]["LeaveBalanceLine"][];
         };
         LeaveRequest: {
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** Format: uuid */
-            user_id?: string;
+            user_id: string;
             /** Format: uuid */
-            leave_type_id?: string;
+            leave_type_id: string;
             /** Format: date */
-            start_date?: string;
+            start_date: string;
             /** Format: date */
-            end_date?: string;
-            start_half_day?: boolean;
-            end_half_day?: boolean;
-            days_count?: number;
-            reason?: string | null;
+            end_date: string;
+            /** @description true : le premier jour ne compte que l'après-midi. */
+            start_half_day: boolean;
+            /** @description true : le dernier jour ne compte que le matin. */
+            end_half_day: boolean;
+            /** @description Jours ouvrés décomptés (demi-journées comprises). */
+            days_count: number;
+            reason: string | null;
             /** @enum {string} */
-            status?: "pending" | "approved" | "rejected" | "cancelled";
+            status: "pending" | "approved" | "rejected" | "cancelled";
             /** Format: uuid */
-            reviewed_by?: string | null;
+            reviewed_by: string | null;
             /** Format: date-time */
-            reviewed_at?: string | null;
-            review_comment?: string | null;
-            user?: components["schemas"]["Person"];
-            leave_type?: {
-                [key: string]: unknown;
+            reviewed_at: string | null;
+            review_comment: string | null;
+            user: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                avatar_url: string | null;
+                job_title: string | null;
+            };
+            leave_type: {
+                /** Format: uuid */
+                id: string;
+                name: string;
             };
             /** Format: date-time */
-            created_at?: string;
-            balance?: {
-                [key: string]: unknown;
-            } | null;
+            created_at: string;
+        };
+        LeaveRequestDetail: components["schemas"]["LeaveRequest"] & {
+            /** @description Solde du demandeur pour ce type et l'année du début (null sans quota). */
+            balance: components["schemas"]["LeaveBalanceLine"] | null;
+            /** @description Admin et manager seulement — absences approuvées d'autres personnes sur la période. */
             team_overlaps?: {
-                [key: string]: unknown;
+                /** Format: uuid */
+                request_id: string;
+                user: components["schemas"]["LeavePerson"];
+                leave_type: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                };
+                /** Format: date */
+                start_date: string;
+                /** Format: date */
+                end_date: string;
+                days_count: number;
+                same_job_title: boolean;
+            }[];
+        };
+        LeavePerson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            avatar_url: string | null;
+            job_title: string | null;
+        };
+        LeaveCalendar: {
+            /** @enum {string} */
+            view: "month" | "week";
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            absences: {
+                /** Format: uuid */
+                request_id: string;
+                user: components["schemas"]["LeavePerson"];
+                /** @description Admin et manager seulement. */
+                leave_type?: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                };
+                /** Format: date */
+                start_date: string;
+                /** Format: date */
+                end_date: string;
+                start_half_day: boolean;
+                end_half_day: boolean;
+                days_count: number;
+            }[];
+            days: {
+                /** Format: date */
+                date: string;
+                is_working_day: boolean;
+                absent_count: number;
+                absent: {
+                    /** Format: uuid */
+                    user_id: string;
+                    /** @description 1 : journée entière ; 0.5 : demi-journée. */
+                    fraction: number;
+                }[];
+            }[];
+            /** @description Jours où au moins deux personnes du même poste sont absentes. */
+            conflicts: {
+                /** Format: date */
+                date: string;
+                job_title: string;
+                user_ids: string[];
             }[];
         };
         LeaveType: {
@@ -5475,27 +5650,50 @@ export interface components {
         };
         LinkedDocument: {
             /** Format: uuid */
-            id?: string;
-            type?: string;
-            status?: string;
-            invoice_number?: string | null;
-            /** @description Date ISO 8601. */
-            issue_date?: string | null;
-            total_ttc?: number | null;
-            currency?: string;
+            id: string;
+            /** @enum {string} */
+            type: "quote" | "invoice" | "credit_note";
+            /** @enum {string} */
+            status: "draft" | "sent" | "paid" | "overdue" | "cancelled";
+            invoice_number: string | null;
+            /** Format: date */
+            issue_date: string;
+            total_ttc: number;
+            currency: string;
+        };
+        LinkedDocuments: {
+            source: components["schemas"]["LinkedDocument"] | null;
+            derived: components["schemas"]["LinkedDocument"][];
         };
         Notification: {
             /** Format: uuid */
-            id?: string;
-            type?: string;
-            title?: string;
-            content?: string;
-            is_read?: boolean;
+            id: string;
+            /** @enum {string} */
+            type: "task_assigned" | "task_status_changed" | "project_status_changed" | "task_mention" | "leave_request_created" | "leave_request_decided" | "training_request_created" | "training_request_decided" | "invoice_overdue" | "expense_due" | "article_published";
+            title: string;
+            content: string;
+            is_read: boolean;
             /** Format: date-time */
             read_at?: string | null;
+            /** @description Chemin relatif du frontend (ex. /tasks/<id>). */
             redirect_url?: string | null;
             /** Format: date-time */
-            created_at?: string;
+            created_at: string;
+        };
+        NotificationPreference: {
+            /** @enum {string} */
+            type: "task_assigned" | "task_status_changed" | "project_status_changed" | "task_mention" | "leave_request_created" | "leave_request_decided" | "training_request_created" | "training_request_decided" | "invoice_overdue" | "expense_due" | "article_published";
+            label: string;
+            description: string;
+            in_app: boolean;
+            email: boolean;
+        };
+        NotificationUnreadCount: {
+            unread_count: number;
+        };
+        NotificationReadAllResult: {
+            updated: number;
+            unread_count: number;
         };
         /** @description Pagination. Certaines listes ajoutent des champs (ex. `totals`). */
         PaginationMeta: {
@@ -5508,32 +5706,33 @@ export interface components {
         };
         PayrollRule: {
             /** Format: uuid */
-            id?: string;
-            code?: string;
-            label?: string;
+            id: string;
+            code: string;
+            label: string;
             /** @enum {string} */
-            item_type?: "earning" | "deduction";
+            item_type: "earning" | "deduction";
             /** @enum {string} */
-            rule_type?: "rate" | "fixed" | "progressive";
-            base_kind?: string | null;
-            rate?: number | null;
-            fixed_amount?: number | null;
-            base_cap?: number | null;
-            rounding_step?: number | null;
-            brackets?: components["schemas"]["RuleBracketDto"][] | null;
-            family_reduction?: number;
-            minimum_amount?: number | null;
-            reduces_taxable_income?: boolean;
-            position?: number;
+            rule_type: "rate" | "fixed" | "progressive";
+            /** @enum {string|null} */
+            base_kind: "base_salary" | "gross" | "taxable_income" | null;
+            rate: number | null;
+            fixed_amount: number | null;
+            base_cap: number | null;
+            rounding_step: number | null;
+            brackets: components["schemas"]["RuleBracketDto"][] | null;
+            family_reduction: number;
+            minimum_amount: number | null;
+            reduces_taxable_income: boolean;
+            position: number;
             /** Format: date */
-            effective_from?: string;
+            effective_from: string;
             /** Format: date */
-            effective_to?: string | null;
-            is_active?: boolean;
+            effective_to: string | null;
+            is_active: boolean;
             /** Format: date-time */
-            created_at?: string;
+            created_at: string;
             /** Format: date-time */
-            updated_at?: string;
+            updated_at: string;
         };
         Person: {
             /** Format: uuid */
@@ -5613,72 +5812,124 @@ export interface components {
         };
         Salary: {
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** Format: uuid */
-            user_id?: string;
+            user_id: string;
             /** @example 2026-05 */
-            month?: string;
-            month_label?: string;
+            month: string;
+            /** @description Exemple : mai 2026. */
+            month_label: string;
             /** @enum {string} */
-            status?: "pending" | "paid" | "cancelled";
+            status: "pending" | "paid" | "cancelled";
             /** Format: date */
-            payment_date?: string | null;
-            payment_method?: string | null;
-            base_salary?: number;
-            dependents_count?: number;
-            gross_salary?: number;
-            total_deductions?: number;
-            net_salary?: number;
+            payment_date: string | null;
+            /** @enum {string|null} */
+            payment_method: "virement" | "cheque" | "especes" | "mobile_money" | "autre" | null;
+            base_salary: number;
+            dependents_count: number;
+            gross_salary: number;
+            total_deductions: number;
+            net_salary: number;
+            /** @description Admin seulement (absent de « mes bulletins »). */
             notes?: string | null;
-            employee?: {
-                [key: string]: unknown;
-            };
+            employee?: components["schemas"]["PayrollEmployee"];
             /** Format: date-time */
-            created_at?: string;
+            created_at: string;
             /** Format: date-time */
-            updated_at?: string;
+            updated_at: string;
         };
-        SalaryDetail: {
+        /** @description Présent quand la personne est chargée (liste et fiche admin). */
+        PayrollEmployee: {
             /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            user_id?: string;
-            /** @example 2026-05 */
-            month?: string;
-            month_label?: string;
-            /** @enum {string} */
-            status?: "pending" | "paid" | "cancelled";
-            /** Format: date */
-            payment_date?: string | null;
-            payment_method?: string | null;
-            base_salary?: number;
-            dependents_count?: number;
-            gross_salary?: number;
-            total_deductions?: number;
-            net_salary?: number;
-            notes?: string | null;
-            employee?: {
-                [key: string]: unknown;
-            };
-            currency?: string;
-            items?: components["schemas"]["SalaryItem"][];
-            /** Format: date-time */
-            created_at?: string;
-            /** Format: date-time */
-            updated_at?: string;
+            id: string;
+            name: string;
+            avatar_url: string | null;
+            job_title: string | null;
+            matricule: string | null;
+        };
+        SalaryDetail: components["schemas"]["Salary"] & {
+            /** @example MGA */
+            currency: string;
+            items: components["schemas"]["SalaryItem"][];
         };
         SalaryItem: {
             /** Format: uuid */
-            id?: string;
-            position?: number;
+            id: string;
+            position: number;
             /** @enum {string} */
-            type?: "earning" | "deduction";
-            code?: string;
-            label?: string;
-            base_amount?: number | null;
-            rate?: number | null;
-            amount?: number;
-            is_manual?: boolean;
+            type: "earning" | "deduction";
+            code: string;
+            label: string;
+            base_amount: number | null;
+            /** @description Fraction : 0.01 = 1 %. */
+            rate: number | null;
+            amount: number;
+            /** @description Ligne saisie à la main (sinon calculée par une règle). */
+            is_manual: boolean;
+        };
+        /** @description Totaux du filtre (bulletins annulés exclus des montants). */
+        SalaryTotals: {
+            /** @description Absent de « mes bulletins ». */
+            currency?: string;
+            count: number;
+            gross: number;
+            deductions: number;
+            net: number;
+            paid_net: number;
+            pending_net: number;
+        };
+        SalaryListMeta: components["schemas"]["PaginationMeta"] & {
+            totals: components["schemas"]["SalaryTotals"];
+        };
+        PayrollSummary: {
+            currency: string;
+            /** @example 2026-05 */
+            from: string;
+            /** @example 2026-05 */
+            to: string;
+            months: {
+                /** @example 2026-05 */
+                month: string;
+                count: number;
+                gross: number;
+                deductions: number;
+                net: number;
+                paid_net: number;
+                pending_net: number;
+                /** @description Évolution du net par rapport au mois précédent, en % (null sans base). */
+                net_change_percent: number | null;
+            }[];
+        };
+        SalaryGenerationResult: {
+            /** @example 2026-05 */
+            month: string;
+            created: {
+                /** Format: uuid */
+                user_id: string;
+                name: string;
+                /** Format: uuid */
+                salary_id: string;
+                net_salary: number;
+            }[];
+            skipped: {
+                /** Format: uuid */
+                user_id: string;
+                name: string;
+                /** @enum {string} */
+                reason: "no_base_salary" | "negative_net" | "invalid_amounts";
+            }[];
+            /** @description Personnes qui avaient déjà un bulletin ce mois-là. */
+            already_existing: number;
+        };
+        PayrollPresetResult: {
+            preset: string;
+            label: string;
+            created: components["schemas"]["PayrollRule"][];
+            skipped: {
+                code: string;
+                /** @enum {string} */
+                reason: "already_installed" | "overlaps_active_rule";
+            }[];
         };
         SavedView: {
             /** Format: uuid */
@@ -5716,18 +5967,21 @@ export interface components {
         };
         StructureElement: {
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** Format: uuid */
-            type_id?: string;
+            type_id: string;
             type?: {
-                [key: string]: unknown;
+                /** Format: uuid */
+                id: string;
+                name: string;
+                slug: string;
             };
-            value?: string;
-            description?: string | null;
+            value: string;
+            description: string | null;
             /** Format: date-time */
-            created_at?: string;
+            created_at: string;
             /** Format: date-time */
-            updated_at?: string;
+            updated_at: string;
         };
         StructureElementType: {
             /** Format: uuid */
@@ -5862,21 +6116,45 @@ export interface components {
         };
         TrainingRequest: {
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** Format: uuid */
-            user_id?: string;
-            training_name?: string;
-            description?: string | null;
+            user_id: string;
+            training_name: string;
+            description: string | null;
             /** @enum {string} */
-            status?: "pending" | "approved" | "rejected" | "cancelled";
+            status: "pending" | "approved" | "rejected" | "cancelled";
             /** Format: uuid */
-            reviewed_by?: string | null;
+            reviewed_by: string | null;
             /** Format: date-time */
-            reviewed_at?: string | null;
-            review_comment?: string | null;
-            user?: components["schemas"]["Person"];
+            reviewed_at: string | null;
+            review_comment: string | null;
+            user: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                avatar_url: string | null;
+                job_title: string | null;
+            };
             /** Format: date-time */
-            created_at?: string;
+            created_at: string;
+        };
+        TrainingSummary: {
+            /** Format: date */
+            from: string | null;
+            /** Format: date */
+            to: string | null;
+            total: number;
+            people: {
+                user: components["schemas"]["LeavePerson"];
+                count: number;
+                trainings: {
+                    /** Format: uuid */
+                    id: string;
+                    training_name: string;
+                    /** Format: date-time */
+                    approved_at: string | null;
+                }[];
+            }[];
         };
         UserDetail: {
             /** Format: uuid */
@@ -9033,9 +9311,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            [key: string]: unknown;
-                        };
+                        data: components["schemas"]["NotificationPreference"][];
                     };
                 };
             };
@@ -9064,9 +9340,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            [key: string]: unknown;
-                        };
+                        data: components["schemas"]["NotificationPreference"][];
                     };
                 };
             };
@@ -9094,9 +9368,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            [key: string]: unknown;
-                        };
+                        data: components["schemas"]["NotificationReadAllResult"];
                     };
                 };
             };
@@ -9145,9 +9417,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            [key: string]: unknown;
-                        };
+                        data: components["schemas"]["NotificationUnreadCount"];
                     };
                 };
             };
@@ -9612,8 +9882,6 @@ export interface operations {
                 q?: components["parameters"]["Search"];
                 /** @description Exemple : sort=-created_at,title (le "-" signifie décroissant). */
                 sort?: components["parameters"]["Sort"];
-                /** @description Exemple : include=client,assignees (la liste autorisée dépend de la ressource). Valeurs séparées par des virgules. */
-                include?: components["parameters"]["Include"];
                 /** @description Exemple : type=invoice,quote Valeurs séparées par des virgules. */
                 type?: ("quote" | "invoice" | "credit_note")[];
                 /** @description Exemple : status=sent,overdue Valeurs séparées par des virgules. */
@@ -9643,7 +9911,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["Invoice"][];
-                        meta: components["schemas"]["PaginationMeta"];
+                        meta: components["schemas"]["InvoiceListMeta"];
                     };
                 };
             };
@@ -9866,9 +10134,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            [key: string]: unknown;
-                        };
+                        data: components["schemas"]["InvoiceConvertResult"];
                     };
                 };
             };
@@ -9907,9 +10173,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            [key: string]: unknown;
-                        };
+                        data: components["schemas"]["InvoiceDetail"];
                     };
                 };
             };
@@ -9941,7 +10205,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["LinkedDocument"][];
+                        data: components["schemas"]["LinkedDocuments"];
                     };
                 };
             };
@@ -10048,9 +10312,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            [key: string]: unknown;
-                        };
+                        data: components["schemas"]["InvoicePaymentResult"];
                     };
                 };
             };
@@ -10119,9 +10381,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            [key: string]: unknown;
-                        };
+                        data: components["schemas"]["InvoicePaymentResult"];
                     };
                 };
             };
@@ -10251,9 +10511,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            [key: string]: unknown;
-                        };
+                        data: components["schemas"]["InvoiceSendResult"];
                     };
                 };
             };
@@ -10316,7 +10574,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["Expense"][];
-                        meta: components["schemas"]["PaginationMeta"];
+                        meta: components["schemas"]["ExpenseListMeta"];
                     };
                 };
             };
@@ -10637,9 +10895,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            [key: string]: unknown;
-                        };
+                        data: components["schemas"]["LeaveBalances"];
                     };
                 };
             };
@@ -10743,7 +10999,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["LeaveRequest"];
+                        data: components["schemas"]["LeaveRequestDetail"];
                     };
                 };
             };
@@ -10774,9 +11030,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            [key: string]: unknown;
-                        };
+                        data: components["schemas"]["LeaveCalendar"];
                     };
                 };
             };
@@ -10805,7 +11059,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["LeaveRequest"];
+                        data: components["schemas"]["LeaveRequestDetail"];
                     };
                 };
             };
@@ -10839,7 +11093,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["LeaveRequest"];
+                        data: components["schemas"]["LeaveRequestDetail"];
                     };
                 };
             };
@@ -10875,7 +11129,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["LeaveRequest"];
+                        data: components["schemas"]["LeaveRequestDetail"];
                     };
                 };
             };
@@ -10911,7 +11165,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["LeaveRequest"];
+                        data: components["schemas"]["LeaveRequestDetail"];
                     };
                 };
             };
@@ -11016,9 +11270,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            [key: string]: unknown;
-                        };
+                        data: components["schemas"]["TrainingSummary"];
                     };
                 };
             };
@@ -11327,9 +11579,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            [key: string]: unknown;
-                        };
+                        data: components["schemas"]["PayrollPresetResult"];
                     };
                 };
             };
@@ -11423,9 +11673,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            [key: string]: unknown;
-                        };
+                        data: components["schemas"]["PayrollSummary"];
                     };
                 };
             };
@@ -11467,7 +11715,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["Salary"][];
-                        meta: components["schemas"]["PaginationMeta"];
+                        meta: components["schemas"]["SalaryListMeta"];
                     };
                 };
             };
@@ -11532,9 +11780,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            [key: string]: unknown;
-                        };
+                        data: components["schemas"]["SalaryGenerationResult"];
                     };
                 };
             };
@@ -11566,7 +11812,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["Salary"][];
-                        meta: components["schemas"]["PaginationMeta"];
+                        meta: components["schemas"]["SalaryListMeta"];
                     };
                 };
             };
@@ -11789,9 +12035,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            [key: string]: unknown;
-                        };
+                        data: components["schemas"]["StructureGroup"][];
                     };
                 };
             };
@@ -12015,9 +12259,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            [key: string]: unknown;
-                        };
+                        data: components["schemas"]["ArticleNavigation"];
                     };
                 };
             };

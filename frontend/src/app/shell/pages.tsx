@@ -1,11 +1,9 @@
 import { Link, useMatches } from '@tanstack/react-router';
 import { Construction, SearchX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { isRole } from '@/api/permissions';
 import { EmptyState } from '@/components/states/empty-state';
 import { Button } from '@/components/ui/button';
 import { Page } from '@/components/page';
-import { useAuthStore } from '@/features/auth';
 
 function BackHome() {
   const { t } = useTranslation();
@@ -44,21 +42,6 @@ export function ShellNotFound() {
         description={t('shell.notFound')}
         action={<BackHome />}
       />
-    </Page>
-  );
-}
-
-/** Accueil provisoire, remplacé par le tableau mensuel à l'étape F17. */
-export function HomePage() {
-  const { t } = useTranslation();
-  const profile = useAuthStore((s) => s.profile);
-  const role = profile?.role;
-  return (
-    <Page
-      title={t('home.welcome', { name: profile?.name ?? '' })}
-      description={isRole(role) ? t('home.role', { role: t(`roles.${role}` as const) }) : undefined}
-    >
-      <EmptyState icon={Construction} title={t('home.soonTitle')} description={t('home.soon')} />
     </Page>
   );
 }

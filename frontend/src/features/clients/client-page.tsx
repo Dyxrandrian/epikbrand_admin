@@ -35,6 +35,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useAuthStore, useCan } from '@/features/auth';
+import { FavoriteButton } from '@/features/shortcuts';
 import { formatDate, formatDateTime, formatMoney, formatRelative } from '@/lib/format';
 import { ClientActions } from './client-actions';
 import {
@@ -78,11 +79,14 @@ export function ClientPage() {
       description={data?.contact_name ?? undefined}
       actions={
         data ? (
-          <ClientActions
-            client={data}
-            inlineEdit
-            onDeleted={() => void navigate({ to: '/clients' })}
-          />
+          <div className="flex items-center gap-2">
+            <FavoriteButton type="client" id={clientId} />
+            <ClientActions
+              client={data}
+              inlineEdit
+              onDeleted={() => void navigate({ to: '/clients' })}
+            />
+          </div>
         ) : null
       }
     >

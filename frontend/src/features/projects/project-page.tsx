@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { useCan } from '@/features/auth';
 import { AttachmentsPanel } from '@/features/files';
 import { TaskDetailSheet, TaskFormDialog, TaskKanbanBoard } from '@/features/tasks';
+import { FavoriteButton } from '@/features/shortcuts';
 import { formatDate, formatMoney, formatPercent } from '@/lib/format';
 import { initials } from '@/lib/initials';
 import { cn } from '@/lib/utils';
@@ -54,11 +55,14 @@ export function ProjectPage() {
       description={data ? (clientName(data) ?? undefined) : undefined}
       actions={
         data ? (
-          <ProjectActions
-            project={data}
-            inlineEdit
-            onDeleted={() => void navigate({ to: '/projects' })}
-          />
+          <div className="flex items-center gap-2">
+            <FavoriteButton type="project" id={projectId} />
+            <ProjectActions
+              project={data}
+              inlineEdit
+              onDeleted={() => void navigate({ to: '/projects' })}
+            />
+          </div>
         ) : null
       }
     >

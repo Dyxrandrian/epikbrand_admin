@@ -12,6 +12,12 @@ import {
   GraduationCap,
   History,
   Home,
+  LayoutDashboard,
+  ChartLine,
+  ChartGantt,
+  Handshake,
+  UsersRound,
+  UserRound,
   ListChecks,
   Receipt,
   ScrollText,
@@ -50,6 +56,12 @@ export interface NavSection {
 
 export type NavLabel =
   | 'home'
+  | 'dashGeneral'
+  | 'dashFinance'
+  | 'dashProjects'
+  | 'dashCrm'
+  | 'dashHr'
+  | 'mySpace'
   | 'notifications'
   | 'tasks'
   | 'projects'
@@ -67,11 +79,12 @@ export type NavLabel =
   | 'jobs'
   | 'audit'
   | 'security'
+  | 'shortcutSettings'
   | 'profile'
   | 'orgChart'
   | 'configLists'
   | 'files';
-export type NavSectionLabel = 'work' | 'finance' | 'team' | 'knowledge' | 'admin';
+export type NavSectionLabel = 'dashboards' | 'work' | 'finance' | 'team' | 'knowledge' | 'admin';
 
 export const NAV_SECTIONS: readonly NavSection[] = [
   {
@@ -86,6 +99,54 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         operation: 'GET /notifications',
         counter: (c) => c.notifications?.unread,
         shortcut: 'go_notifications',
+      },
+    ],
+  },
+  {
+    id: 'dashboards',
+    label: 'dashboards',
+    items: [
+      {
+        id: 'dash-general',
+        to: '/dashboards/general',
+        label: 'dashGeneral',
+        icon: LayoutDashboard,
+        operation: 'GET /dashboards/general',
+      },
+      {
+        id: 'dash-finance',
+        to: '/dashboards/finance',
+        label: 'dashFinance',
+        icon: ChartLine,
+        operation: 'GET /dashboards/finance',
+      },
+      {
+        id: 'dash-projects',
+        to: '/dashboards/projects',
+        label: 'dashProjects',
+        icon: ChartGantt,
+        operation: 'GET /dashboards/projects',
+      },
+      {
+        id: 'dash-crm',
+        to: '/dashboards/crm',
+        label: 'dashCrm',
+        icon: Handshake,
+        operation: 'GET /dashboards/crm',
+      },
+      {
+        id: 'dash-hr',
+        to: '/dashboards/hr',
+        label: 'dashHr',
+        icon: UsersRound,
+        operation: 'GET /dashboards/hr',
+      },
+      {
+        id: 'my-space',
+        to: '/dashboards/me',
+        label: 'mySpace',
+        icon: UserRound,
+        operation: 'GET /dashboards/me',
       },
     ],
   },
