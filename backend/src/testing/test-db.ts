@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import 'reflect-metadata';
 import { DataSource } from 'typeorm';
-import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
+import { SnakeNamingStrategy } from '../database/snake-naming.strategy.js';
 import * as entityModule from '../entities/index.js';
 
 export async function createTestDataSource(): Promise<DataSource> {

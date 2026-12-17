@@ -19,7 +19,7 @@
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"e2e/**/*.ts\" vitest.config.ts playwright.config.ts",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"e2e/**/*.ts\" vitest.config.ts playwright.config.ts",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build && npm run size",
-    "api:types": "npx --yes -p typescript@5.9.3 -p openapi-typescript@7.13.0 openapi-typescript ../backend/docs/openapi.yaml -o src/api/schema.d.ts && node scripts/generate-permissions.mjs",
+    "api:types": "npx --yes -p typescript@5.9.3 -p openapi-typescript@7.13.0 openapi-typescript ../backend/docs/openapi.yaml -o src/api/schema.d.ts && node scripts/generate-permissions.mjs && prettier --write src/api/schema.d.ts src/api/permissions.generated.ts",
     "size": "node scripts/check-size.mjs",
     "test": "vitest run",
     "test:watch": "vitest",

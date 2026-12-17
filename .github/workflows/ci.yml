@@ -24,6 +24,28 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    # Certains tests (dépôt multi-entreprise, audit) écrivent dans une vraie base de test.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: tupleo
+          POSTGRES_PASSWORD: tupleo
+          POSTGRES_DB: tupleo_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U tupleo"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Base éphémère du service ci-dessus : aucun secret réel.
+      DB_HOST: localhost
+      DB_PORT: '5432'
+      DB_USERNAME: tupleo
+      DB_PASSWORD: tupleo
+      DB_NAME: tupleo
+      DB_NAME_TEST: tupleo_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,6 +56,8 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit -p tsconfig.json
       - run: npm run lint
+      - name: Schéma de la base de test (migrations)
+        run: npm run test:db:migrate
       - run: npm test
       - run: npm run build
 

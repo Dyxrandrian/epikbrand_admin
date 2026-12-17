@@ -2,7 +2,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DataSourceOptions, getMetadataArgsStorage } from 'typeorm';
 import * as entities from '../entities/index.js';
-import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
+import { SnakeNamingStrategy } from './snake-naming.strategy.js';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 
