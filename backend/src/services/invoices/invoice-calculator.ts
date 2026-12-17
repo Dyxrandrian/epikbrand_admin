@@ -1,4 +1,10 @@
 import { DiscountType } from '../../enums/app.enums.js';
+import {
+  divRound,
+  fromCents,
+  toBasisPoints,
+  toCents,
+} from '../../common/money.js';
 import { BusinessRuleException } from '../../exceptions/index.js';
 
 export interface DiscountInput {
@@ -39,13 +45,6 @@ export interface DocumentAmounts {
 /** Limite de numeric(14,2). */
 export const MAX_AMOUNT = 999_999_999_999.99;
 
-const toCents = (value: number): bigint => BigInt(Math.round(value * 100));
-const fromCents = (cents: bigint): number => Number(cents) / 100;
-const toBasisPoints = (rate: number): bigint => BigInt(Math.round(rate * 10_000));
-
-/** Division arrondie (moitié vers le haut) ; valeurs positives uniquement. */
-const divRound = (n: bigint, d: bigint): bigint => (n + d / 2n) / d;
-
 /** Répartit `total` au prorata de `weights`, la somme des parts valant exactement `total`. */
 function allocate(total: bigint, weights: readonly bigint[]): bigint[] {
   const sum = weights.reduce((acc, weight) => acc + weight, 0n);
@@ -57,7 +56,11 @@ function allocate(total: bigint, weights: readonly bigint[]): bigint[] {
   const byRemainder = weights
     .map((weight, index) => ({ index, remainder: (total * weight) % sum }))
     .sort((a, b) =>
-      a.remainder === b.remainder ? a.index - b.index : a.remainder > b.remainder ? -1 : 1,
+      a.remainder === b.remainder
+        ? a.index - b.index
+        : a.remainder > b.remainder
+          ? -1
+          : 1,
     );
   for (const { index } of byRemainder) {
     if (left <= 0n) break;
@@ -67,6 +70,18 @@ function allocate(total: bigint, weights: readonly bigint[]): bigint[] {
   return shares;
 }
 
+/** Remise en centimes : un pourcentage (« 12,5 » = 12,5 %) s'applique à `base`, un montant est pris tel quel. */
+function discountOf(
+  type: DiscountType | null,
+  value: number,
+  base: bigint,
+): bigint {
+  if (type === DiscountType.PERCENT)
+    return divRound(base * toCents(value), 10_000n);
+  if (type === DiscountType.AMOUNT) return toCents(value);
+  return 0n;
+}
+
 export function computeDocument(
   lines: readonly LineInput[],
   discount: DiscountInput,
@@ -74,21 +89,27 @@ export function computeDocument(
   const max = toCents(MAX_AMOUNT);
 
   const raw = lines.map((line, index) => {
-    const gross = divRound(toCents(line.quantity) * toCents(line.unitPrice), 100n);
+    const gross = divRound(
+      toCents(line.quantity) * toCents(line.unitPrice),
+      100n,
+    );
     if (gross > max) {
-      throw new BusinessRuleException(`Le montant de la ligne ${index + 1} est trop élevé.`);
+      throw new BusinessRuleException(
+        `Le montant de la ligne ${index + 1} est trop élevé.`,
+      );
     }
 
-    let lineDiscount = 0n;
-    if (line.discountType === DiscountType.PERCENT) {
-      lineDiscount = divRound(gross * toCents(line.discountValue), 10_000n);
-    } else if (line.discountType === DiscountType.AMOUNT) {
-      lineDiscount = toCents(line.discountValue);
-      if (lineDiscount > gross) {
-        throw new BusinessRuleException(
-          `La remise de la ligne ${index + 1} dépasse le montant de la ligne.`,
-        );
-      }
+    const lineDiscount = discountOf(
+      line.discountType,
+      line.discountValue,
+      gross,
+    );
+    // Invariant : jamais de total négatif, quel que soit le type de remise (un pourcentage
+    // au-delà de 100 est déjà refusé par normalizeDiscount, mais le calcul ne s'y fie pas).
+    if (lineDiscount > gross) {
+      throw new BusinessRuleException(
+        `La remise de la ligne ${index + 1} dépasse le montant de la ligne.`,
+      );
     }
     return {
       gross,
@@ -100,20 +121,20 @@ export function computeDocument(
 
   const subtotal = raw.reduce((sum, line) => sum + line.total, 0n);
 
-  let documentDiscount = 0n;
-  if (discount.type === DiscountType.PERCENT) {
-    documentDiscount = divRound(subtotal * toCents(discount.value), 10_000n);
-  } else if (discount.type === DiscountType.AMOUNT) {
-    documentDiscount = toCents(discount.value);
-    if (documentDiscount > subtotal) {
-      throw new BusinessRuleException('La remise globale dépasse le total du document.');
-    }
+  const documentDiscount = discountOf(discount.type, discount.value, subtotal);
+  if (documentDiscount > subtotal) {
+    throw new BusinessRuleException(
+      'La remise globale dépasse le total du document.',
+    );
   }
 
   // TVA par taux, sur la base après remise globale
   const byRate = new Map<bigint, bigint>();
-  for (const line of raw) byRate.set(line.rate, (byRate.get(line.rate) ?? 0n) + line.total);
-  const groups = [...byRate.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  for (const line of raw)
+    byRate.set(line.rate, (byRate.get(line.rate) ?? 0n) + line.total);
+  const groups = [...byRate.entries()].sort(([a], [b]) =>
+    a < b ? -1 : a > b ? 1 : 0,
+  );
   const shares = allocate(
     documentDiscount,
     groups.map(([, total]) => total),
@@ -129,7 +150,8 @@ export function computeDocument(
   const totalVat = breakdown.reduce((sum, group) => sum + group.vat, 0n);
   const totalHt = subtotal - documentDiscount;
   const totalTtc = totalHt + totalVat;
-  if (totalTtc > max) throw new BusinessRuleException('Le total du document est trop élevé.');
+  if (totalTtc > max)
+    throw new BusinessRuleException('Le total du document est trop élevé.');
 
   return {
     lines: raw.map((line) => ({

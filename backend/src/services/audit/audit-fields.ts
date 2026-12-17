@@ -11,6 +11,7 @@ export const USER_AUDIT_FIELDS = [
 // `bio` est volontairement absente : texte long, tronqué par l'audit, non sensible.
 export const COMPANY_AUDIT_FIELDS = [
   'name',
+  'brandColor',
   'websiteUrl',
   'address',
   'phone',

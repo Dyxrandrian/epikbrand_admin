@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type { EntityManager } from 'typeorm';
+import { insertRows } from '../bulk-insert.js';
 import type { RawRecord } from '../csv-reader.js';
 import { presetsFor } from '../import-presets.js';
 import type {
@@ -137,13 +138,14 @@ export class ProjectsImportHandler implements ImportHandler {
     );
     if (found.length !== clientIds.length) throw stale('Un client a été archivé ou supprimé depuis la prévisualisation');
 
-    for (const { data: d } of rows) {
-      await manager.query(
-        `INSERT INTO projects (company_id, client_id, title, description, budget_ht, status, deadline, version)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, 1)`,
-        [ctx.companyId, d.client_id, d.title, d.description, d.budget_ht, d.status, d.deadline],
-      );
-    }
+    await insertRows(
+      manager,
+      'projects',
+      ['company_id', 'client_id', 'title', 'description', 'budget_ht', 'status', 'deadline', 'version'],
+      rows.map(({ data: d }) => [
+        ctx.companyId, d.client_id, d.title, d.description, d.budget_ht, d.status, d.deadline, 1,
+      ]),
+    );
     return { created: rows.length };
   }
 }

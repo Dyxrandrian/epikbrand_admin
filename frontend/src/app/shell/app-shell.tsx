@@ -26,6 +26,7 @@ const NO_SHORTCUTS: never[] = [];
 function useShortcutHandlers(): Record<string, () => void> {
   const navigate = useNavigate();
   const role = useAuthStore((s) => s.profile?.role);
+  const platformAdmin = useAuthStore((s) => s.profile?.is_platform_admin === true);
   // Créations ouvertes au rôle, préremplies d'après la page (c t, c i…).
   const context = useQuickActionContext();
   const { data: quickActions } = useQuickActions(context, true);
@@ -41,14 +42,14 @@ function useShortcutHandlers(): Record<string, () => void> {
       },
     };
     // Les « aller à » ne visent que les pages ouvertes à ce rôle.
-    for (const section of navigationFor(role)) {
+    for (const section of navigationFor(role, platformAdmin)) {
       for (const item of section.items) {
         if (item.shortcut) handlers[item.shortcut] = () => void navigate({ to: item.to });
       }
     }
     for (const action of quickActions ?? []) handlers[action.key] = () => runQuickAction(action);
     return handlers;
-  }, [navigate, role, quickActions, runQuickAction]);
+  }, [navigate, role, platformAdmin, quickActions, runQuickAction]);
 }
 
 export function AppShell() {

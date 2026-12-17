@@ -212,7 +212,7 @@ export class ArticleService {
           userId: user.id,
           changes: {
             before: diff?.before ?? {},
-            after: { ...(diff?.after ?? {}), ...(contentChanged ? { content_changed: true } : {}) },
+            after: { ...diff?.after, ...(contentChanged ? { content_changed: true } : {}) },
           },
         },
         manager,

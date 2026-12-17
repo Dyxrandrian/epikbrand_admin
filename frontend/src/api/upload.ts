@@ -1,4 +1,5 @@
 import { env } from '@/config/env';
+import { workspaceHeaders } from '@/config/workspace';
 import { ApiError, CLIENT_ERROR_CODES } from './api-error';
 import { getAccessToken, notifySessionExpired, refreshSession } from './auth-bridge';
 
@@ -48,6 +49,8 @@ function send(
     xhr.responseType = 'text';
     xhr.setRequestHeader('Accept', 'application/json');
     if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    for (const [name, value] of Object.entries(workspaceHeaders()))
+      xhr.setRequestHeader(name, value);
 
     xhr.upload.onprogress = (event) => {
       if (!onProgress || !event.lengthComputable) return;

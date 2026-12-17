@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { lazy, Suspense, useCallback, useState } from 'react';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import {
   BookOpen,
@@ -36,9 +36,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { ClientFormDialog, InteractionDialog } from '@/features/clients';
-import { LeaveRequestDialog } from '@/features/leave';
-import { ProjectFormDialog } from '@/features/projects';
 import {
   displayKeys,
   useQuickActions,
@@ -46,9 +43,27 @@ import {
   type QuickAction,
   type QuickActionContext,
 } from '@/features/shortcuts';
-import { TaskFormDialog } from '@/features/tasks';
-import { TrainingRequestDialog } from '@/features/trainings';
 import { useShellUi, type QuickCreate } from './ui-store';
+
+/* Fenêtres de création chargées à leur première ouverture (R35) : elles ne pèsent pas sur le démarrage. */
+const TaskFormDialog = lazy(() =>
+  import('@/features/tasks/pages').then((m) => ({ default: m.TaskFormDialog })),
+);
+const ProjectFormDialog = lazy(() =>
+  import('@/features/projects/pages').then((m) => ({ default: m.ProjectFormDialog })),
+);
+const ClientFormDialog = lazy(() =>
+  import('@/features/clients/pages').then((m) => ({ default: m.ClientFormDialog })),
+);
+const InteractionDialog = lazy(() =>
+  import('@/features/clients/pages').then((m) => ({ default: m.InteractionDialog })),
+);
+const LeaveRequestDialog = lazy(() =>
+  import('@/features/leave/pages').then((m) => ({ default: m.LeaveRequestDialog })),
+);
+const TrainingRequestDialog = lazy(() =>
+  import('@/features/trainings/pages').then((m) => ({ default: m.TrainingRequestDialog })),
+);
 
 const ICONS: Record<string, LucideIcon> = {
   new_task: ListChecks,
@@ -200,11 +215,26 @@ export function QuickActionsDialog() {
 export function QuickCreateHost() {
   const request = useShellUi((s) => s.quickCreate);
   const setQuickCreate = useShellUi((s) => s.setQuickCreate);
-  const navigate = useNavigate();
   const close = (open: boolean) => {
     if (!open) setQuickCreate(null);
   };
   if (!request) return null;
+  return (
+    <Suspense fallback={null}>
+      <QuickCreateDialog request={request} close={close} />
+    </Suspense>
+  );
+}
+
+function QuickCreateDialog({
+  request,
+  close,
+}: {
+  request: QuickCreate;
+  close: (open: boolean) => void;
+}) {
+  const setQuickCreate = useShellUi((s) => s.setQuickCreate);
+  const navigate = useNavigate();
   const clientId = text(request.values.client_id);
   const projectId = text(request.values.project_id);
 

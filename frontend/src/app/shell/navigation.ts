@@ -21,6 +21,7 @@ import {
   ListChecks,
   Receipt,
   ScrollText,
+  Globe2,
   Upload,
   Users,
   UserSquare2,
@@ -78,13 +79,15 @@ export type NavLabel =
   | 'imports'
   | 'jobs'
   | 'audit'
+  | 'platformCompanies'
   | 'security'
   | 'shortcutSettings'
   | 'profile'
   | 'orgChart'
   | 'configLists'
   | 'files';
-export type NavSectionLabel = 'dashboards' | 'work' | 'finance' | 'team' | 'knowledge' | 'admin';
+export type NavSectionLabel =
+  'dashboards' | 'work' | 'finance' | 'team' | 'knowledge' | 'admin' | 'platform';
 
 export const NAV_SECTIONS: readonly NavSection[] = [
   {
@@ -298,6 +301,20 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { id: 'audit', to: '/audit', label: 'audit', icon: ScrollText, operation: 'GET /audit-logs' },
     ],
   },
+  {
+    /* Super-administrateur Tupleo uniquement (`x-platform`), hors rôles d'entreprise. */
+    id: 'platform',
+    label: 'platform',
+    items: [
+      {
+        id: 'platform-companies',
+        to: '/platform/companies',
+        label: 'platformCompanies',
+        icon: Globe2,
+        operation: 'GET /platform/companies',
+      },
+    ],
+  },
 ];
 
 export function findNavItem(label: NavLabel): NavItem | undefined {
@@ -308,10 +325,15 @@ export function findNavItem(label: NavLabel): NavItem | undefined {
   return undefined;
 }
 
-/** Sections et entrées ouvertes à ce rôle ; une section vide disparaît. */
-export function navigationFor(role: string | null | undefined): NavSection[] {
+/** Sections et entrées ouvertes à ce rôle (et au super-admin) ; une section vide disparaît. */
+export function navigationFor(
+  role: string | null | undefined,
+  platformAdmin = false,
+): NavSection[] {
   return NAV_SECTIONS.map((section) => ({
     ...section,
-    items: section.items.filter((item) => !item.operation || can(role, item.operation)),
+    items: section.items.filter(
+      (item) => !item.operation || can(role, item.operation, platformAdmin),
+    ),
   })).filter((section) => section.items.length > 0);
 }

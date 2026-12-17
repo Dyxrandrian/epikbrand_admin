@@ -21,6 +21,8 @@ export abstract class FileStorage {
   abstract getStream(key: string): Promise<Readable>;
   /** Idempotent : supprimer un objet absent n'est pas une erreur. */
   abstract delete(key: string): Promise<void>;
+  /** Sonde de santé : lève une erreur si le stockage est injoignable (rien n'est écrit). */
+  abstract check(): Promise<void>;
 }
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';

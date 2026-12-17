@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Logo } from '@/components/brand/logo';
+import { StatusPageLink } from '@/components/status-page-link';
 import { Button } from '@/components/ui/button';
 
 export function ErrorPage({ detail, onReload }: { detail?: string; onReload: () => void }) {
@@ -15,6 +16,7 @@ export function ErrorPage({ detail, onReload }: { detail?: string; onReload: () 
         </pre>
       ) : null}
       <Button onClick={onReload}>{t('actions.reload')}</Button>
+      <StatusPageLink label={t('status.checkIncident')} />
     </main>
   );
 }

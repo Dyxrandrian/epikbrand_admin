@@ -4,8 +4,8 @@ import type { components } from '@/api/schema';
 
 type Schemas = components['schemas'];
 export type LoginInput = Schemas['LoginDto'];
-export type RegisterInput = Schemas['RegisterCompanyDto'];
 export type ChangePasswordInput = Schemas['ChangePasswordDto'];
+export type EmailChangeInput = Schemas['RequestEmailChangeDto'];
 export type SessionInfo = Schemas['Session'];
 /** Le jeton de rafraîchissement n'y figure pas : il vit dans un cookie httpOnly posé par le serveur. */
 export type Tokens = Schemas['SessionTokens'];
@@ -27,9 +27,6 @@ export const authApi = {
   async logoutAll(): Promise<void> {
     unwrapVoid(await api.POST('/auth/logout-all'));
   },
-  async register(body: RegisterInput): Promise<void> {
-    unwrap(await api.POST('/auth/register', { body }));
-  },
   async verifyEmail(token: string): Promise<void> {
     unwrap(await api.POST('/auth/verify-email', { body: { token } }));
   },
@@ -44,6 +41,15 @@ export const authApi = {
   },
   async changePassword(body: ChangePasswordInput): Promise<void> {
     unwrap(await api.POST('/auth/change-password', { body }));
+  },
+  async requestEmailChange(body: EmailChangeInput) {
+    return unwrap(await api.POST('/auth/email-change', { body }));
+  },
+  async cancelEmailChange(): Promise<void> {
+    unwrapVoid(await api.DELETE('/auth/email-change'));
+  },
+  async confirmEmailChange(token: string) {
+    return unwrap(await api.POST('/auth/email-change/confirm', { body: { token } }));
   },
   async sessions(): Promise<SessionInfo[]> {
     return unwrap(await api.GET('/auth/sessions'));

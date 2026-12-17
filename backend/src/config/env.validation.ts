@@ -16,6 +16,12 @@ const R2_REQUIRED = [
 const SMTP_REQUIRED = ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS'];
 
 export function validateEnv(env: Record<string, unknown>) {
+  /** Les variables d'environnement sont des chaînes ; une valeur absente vaut « ». */
+  const text = (key: string): string => {
+    const value = env[key];
+    return typeof value === 'string' ? value : value == null ? '' : JSON.stringify(value);
+  };
+
   const missing = REQUIRED.filter((key) => !env[key]);
   if (missing.length > 0) {
     throw new Error(
@@ -23,12 +29,12 @@ export function validateEnv(env: Record<string, unknown>) {
     );
   }
 
-  const secret = String(env.JWT_ACCESS_SECRET);
+  const secret = text('JWT_ACCESS_SECRET');
   if (secret.length < 32) {
     throw new Error('JWT_ACCESS_SECRET doit contenir au moins 32 caractères.');
   }
 
-  const driver = String(env.STORAGE_DRIVER ?? 'local');
+  const driver = text('STORAGE_DRIVER') || 'local';
   if (driver !== 'local' && driver !== 'r2') {
     throw new Error('STORAGE_DRIVER doit valoir « local » ou « r2 ».');
   }
@@ -39,7 +45,7 @@ export function validateEnv(env: Record<string, unknown>) {
     }
   }
 
-  const mailDriver = String(env.MAIL_DRIVER ?? 'console');
+  const mailDriver = text('MAIL_DRIVER') || 'console';
   if (mailDriver !== 'console' && mailDriver !== 'smtp') {
     throw new Error('MAIL_DRIVER doit valoir « console » ou « smtp ».');
   }
@@ -50,7 +56,7 @@ export function validateEnv(env: Record<string, unknown>) {
     }
   }
 
-  const sameSite = String(env.REFRESH_COOKIE_SAMESITE || 'strict');
+  const sameSite = text('REFRESH_COOKIE_SAMESITE') || 'strict';
   if (!['strict', 'lax', 'none'].includes(sameSite)) {
     throw new Error(
       'REFRESH_COOKIE_SAMESITE doit valoir « strict », « lax » ou « none ».',
@@ -74,12 +80,8 @@ export function validateEnv(env: Record<string, unknown>) {
     );
   }
 
-  const runAt = env.JOBS_RUN_AT;
-  if (
-    runAt !== undefined &&
-    runAt !== '' &&
-    !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(runAt))
-  ) {
+  const runAt = text('JOBS_RUN_AT');
+  if (runAt !== '' && !/^([01]\d|2[0-3]):[0-5]\d$/.test(runAt)) {
     throw new Error(
       'JOBS_RUN_AT doit être une heure au format HH:MM (exemple : 06:00).',
     );
@@ -89,15 +91,15 @@ export function validateEnv(env: Record<string, unknown>) {
     'NOTIFICATION_RETENTION_DAYS',
     'AUDIT_RETENTION_DAYS',
   ]) {
-    const value = env[key];
-    if (value !== undefined && value !== '' && !/^\d+$/.test(String(value))) {
+    const value = text(key);
+    if (value !== '' && !/^\d+$/.test(value)) {
       throw new Error(
         `${key} doit être un nombre entier de jours (0 pour désactiver).`,
       );
     }
   }
-  const ttl = env.DASHBOARD_CACHE_TTL_SECONDS;
-  if (ttl !== undefined && ttl !== '' && !/^\d+$/.test(String(ttl))) {
+  const ttl = text('DASHBOARD_CACHE_TTL_SECONDS');
+  if (ttl !== '' && !/^\d+$/.test(ttl)) {
     throw new Error(
       'DASHBOARD_CACHE_TTL_SECONDS doit être un nombre entier de secondes (0 pour désactiver).',
     );

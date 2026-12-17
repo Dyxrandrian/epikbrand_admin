@@ -1,6 +1,12 @@
 import type { RuleBracket } from '../../entities/payroll-rule.entity.js';
 import { SalaryItemType } from '../../enums/app.enums.js';
 import { RuleBase, RuleType } from '../../enums/payroll.enums.js';
+import {
+  divRound,
+  fromCents,
+  toBasisPoints,
+  toCents,
+} from '../../common/money.js';
 import { BusinessRuleException, ErrorCode } from '../../exceptions/index.js';
 
 export interface EngineRule {
@@ -51,12 +57,6 @@ export interface PayslipComputation {
 
 const MAX_CENTS = 999_999_999_999n; // limite de numeric(12,2)
 
-const toCents = (value: number): bigint => BigInt(Math.round(value * 100));
-const fromCents = (cents: bigint): number => Number(cents) / 100;
-const toBasisPoints = (rate: number): bigint => BigInt(Math.round(rate * 10_000));
-/** Division arrondie (moitié vers le haut) ; valeurs positives uniquement. */
-const divRound = (n: bigint, d: bigint): bigint => (n + d / 2n) / d;
-
 interface Context {
   baseSalary: bigint;
   gross: bigint;
@@ -85,7 +85,10 @@ function shapeBase(rule: EngineRule, raw: bigint): bigint {
 }
 
 /** Somme exacte des tranches (en centimes × points de base), arrondie une seule fois. */
-function progressiveAmount(base: bigint, brackets: readonly RuleBracket[]): bigint {
+function progressiveAmount(
+  base: bigint,
+  brackets: readonly RuleBracket[],
+): bigint {
   let total = 0n;
   let lower = 0n;
   for (const bracket of brackets) {
@@ -150,12 +153,19 @@ function ruleLine(rule: EngineRule, result: Evaluation): PayslipLine {
 /** Une ligne manuelle donnant base ET taux doit être cohérente avec son montant. */
 function manualLine(line: ManualLine): PayslipLine {
   if (line.baseAmount !== null && line.rate !== null) {
-    const expected = divRound(toCents(line.baseAmount) * toBasisPoints(line.rate), 10_000n);
+    const expected = divRound(
+      toCents(line.baseAmount) * toBasisPoints(line.rate),
+      10_000n,
+    );
     if (expected !== toCents(line.amount)) {
       throw new BusinessRuleException(
         `La ligne « ${line.label} » est incohérente : ${line.baseAmount} × ${line.rate} donne ${fromCents(expected)}, pas ${line.amount}.`,
         ErrorCode.AMOUNT_MISMATCH,
-        { code: line.code, expected_amount: fromCents(expected), amount: line.amount },
+        {
+          code: line.code,
+          expected_amount: fromCents(expected),
+          amount: line.amount,
+        },
       );
     }
   }
@@ -188,37 +198,58 @@ export function computePayslip(input: {
 
   // ----- Gains -----
   let earnings = 0n;
-  const earningContext: Context = { baseSalary: base, gross: base, taxable: base, dependents };
-  for (const rule of rules.filter((r) => r.itemType === SalaryItemType.EARNING)) {
+  const earningContext: Context = {
+    baseSalary: base,
+    gross: base,
+    taxable: base,
+    dependents,
+  };
+  for (const rule of rules.filter(
+    (r) => r.itemType === SalaryItemType.EARNING,
+  )) {
     if (rule.ruleType === RuleType.PROGRESSIVE) {
-      throw new Error(`La règle « ${rule.code} » : un barème progressif ne peut pas être un gain.`);
+      throw new Error(
+        `La règle « ${rule.code} » : un barème progressif ne peut pas être un gain.`,
+      );
     }
     const result = evaluate(rule, earningContext);
     if (!result || result.amount === 0n) continue;
     lines.push(ruleLine(rule, result));
     earnings += result.amount;
   }
-  for (const manual of input.manualLines.filter((m) => m.type === SalaryItemType.EARNING)) {
+  for (const manual of input.manualLines.filter(
+    (m) => m.type === SalaryItemType.EARNING,
+  )) {
     lines.push(manualLine(manual));
     earnings += toCents(manual.amount);
   }
 
   const gross = base + earnings;
-  if (gross > MAX_CENTS) throw new BusinessRuleException('Le salaire brut est trop élevé.');
+  if (gross > MAX_CENTS)
+    throw new BusinessRuleException('Le salaire brut est trop élevé.');
 
   // ----- Retenues -----
   let deductions = 0n;
   let reducers = 0n; // retenues qui diminuent le revenu imposable
   if (gross > 0n) {
-    for (const rule of rules.filter((r) => r.itemType === SalaryItemType.DEDUCTION)) {
-      const result = evaluate(rule, { baseSalary: base, gross, taxable: gross - reducers, dependents });
+    for (const rule of rules.filter(
+      (r) => r.itemType === SalaryItemType.DEDUCTION,
+    )) {
+      const result = evaluate(rule, {
+        baseSalary: base,
+        gross,
+        taxable: gross - reducers,
+        dependents,
+      });
       if (!result || result.amount === 0n) continue;
       lines.push(ruleLine(rule, result));
       deductions += result.amount;
       if (rule.reducesTaxableIncome) reducers += result.amount;
     }
   }
-  for (const manual of input.manualLines.filter((m) => m.type === SalaryItemType.DEDUCTION)) {
+  for (const manual of input.manualLines.filter(
+    (m) => m.type === SalaryItemType.DEDUCTION,
+  )) {
     lines.push(manualLine(manual));
     deductions += toCents(manual.amount);
   }
@@ -228,7 +259,10 @@ export function computePayslip(input: {
     throw new BusinessRuleException(
       `Les retenues (${fromCents(deductions)}) dépassent le salaire brut (${fromCents(gross)}).`,
       ErrorCode.NEGATIVE_NET,
-      { gross_salary: fromCents(gross), total_deductions: fromCents(deductions) },
+      {
+        gross_salary: fromCents(gross),
+        total_deductions: fromCents(deductions),
+      },
     );
   }
 

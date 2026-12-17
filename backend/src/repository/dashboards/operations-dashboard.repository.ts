@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { inLocalRange } from '../../services/dashboards/dashboard-support.js';
 
-const ISSUED = `('sent', 'overdue', 'paid')`;
 const BALANCE = `(i.total_ttc - i.amount_paid - i.credited_total)`;
 const OPEN = `i.type = 'invoice' AND i.status IN ('sent', 'overdue') AND ${BALANCE} > 0`;
 

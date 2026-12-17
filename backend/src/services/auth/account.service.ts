@@ -4,6 +4,7 @@ import { DataSource, IsNull, Repository } from 'typeorm';
 import type {
   ChangePasswordDto,
   EmailDto,
+  RequestEmailChangeDto,
   ResetPasswordDto,
 } from '../../dto/auth/index.js';
 import { RefreshToken } from '../../entities/refresh-token.entity.js';
@@ -11,6 +12,7 @@ import { User } from '../../entities/user.entity.js';
 import { UserTokenPurpose } from '../../enums/app.enums.js';
 import {
   BusinessRuleException,
+  ConflictAppException,
   ErrorCode,
   InvalidTokenException,
   NotAuthenticatedException,
@@ -27,6 +29,9 @@ import { SessionService } from './session.service.js';
 import { UserTokenService } from './user-token.service.js';
 import { AuditAction, AuditEntityType } from '../../enums/audit.enums.js';
 import { AuditService } from '../audit/audit.service.js';
+
+/** Durée de validité du lien envoyé à la nouvelle adresse. */
+const EMAIL_CHANGE_TTL_HOURS = 24;
 
 @Injectable()
 export class AccountService {
@@ -196,6 +201,120 @@ export class AccountService {
     await this.sessions.revokeOthers(userId, dto.keep_session_id);
 
     return { message: 'Mot de passe modifié.' };
+  }
+
+  // ---------- Changement d'adresse e-mail (connecté) ----------
+
+  /**
+   * Mot de passe actuel exigé. La nouvelle adresse reçoit un lien ; l'adresse actuelle est prévenue.
+   * Rien ne change tant que le lien n'est pas ouvert.
+   */
+  async requestEmailChange(userId: string, dto: RequestEmailChangeDto) {
+    const user = await this.users.findOne({ where: { id: userId } });
+    if (!user) throw new NotAuthenticatedException();
+
+    if (!(await this.passwords.verify(user.passwordHash, dto.current_password))) {
+      throw new BusinessRuleException(
+        'Le mot de passe actuel est incorrect.',
+        ErrorCode.INVALID_CURRENT_PASSWORD,
+      );
+    }
+    if (dto.new_email === user.email) {
+      throw new BusinessRuleException("C'est déjà votre adresse e-mail.");
+    }
+    await this.assertEmailFree(dto.new_email, user.id);
+
+    const token = await this.dataSource.transaction(async (manager) => {
+      await manager.update(
+        User,
+        { id: user.id },
+        { pendingEmail: dto.new_email, pendingEmailRequestedAt: new Date() },
+      );
+      return this.userTokens.issue(
+        manager,
+        user.id,
+        UserTokenPurpose.EMAIL_CHANGE,
+        EMAIL_CHANGE_TTL_HOURS * 3_600_000,
+      );
+    });
+    this.sendInBackground(() =>
+      this.mail.sendEmailChangeConfirmation(dto.new_email, user.name, token),
+    );
+    this.sendInBackground(() =>
+      this.mail.sendEmailChangeRequested(user.email, user.name, dto.new_email),
+    );
+    return {
+      message: 'Un lien de confirmation a été envoyé à la nouvelle adresse.',
+      pending_email: dto.new_email,
+    };
+  }
+
+  async cancelEmailChange(userId: string): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      await manager.update(
+        User,
+        { id: userId },
+        { pendingEmail: null, pendingEmailRequestedAt: null },
+      );
+      await this.userTokens.invalidateAll(manager, userId, UserTokenPurpose.EMAIL_CHANGE);
+    });
+  }
+
+  /** Lien ouvert depuis la nouvelle adresse : l'adresse change et toutes les sessions sont fermées. */
+  async confirmEmailChange(rawToken: string) {
+    const { user, previous } = await this.dataSource.transaction(async (manager) => {
+      const record = await this.userTokens.consume(
+        manager,
+        rawToken,
+        UserTokenPurpose.EMAIL_CHANGE,
+      );
+      const user = await manager.findOne(User, { where: { id: record.userId } });
+      if (!user || !user.isActive || !user.pendingEmail) throw new InvalidTokenException();
+
+      const next = user.pendingEmail;
+      await this.assertEmailFree(next, user.id);
+      const previous = user.email;
+      // La contrainte UNIQUE de la base protège aussi contre une course (409 via le filtre).
+      await manager.update(
+        User,
+        { id: user.id },
+        { email: next, pendingEmail: null, pendingEmailRequestedAt: null, isVerified: true },
+      );
+      await manager.update(
+        RefreshToken,
+        { userId: user.id, revokedAt: IsNull() },
+        { revokedAt: new Date() },
+      );
+      await this.audit.record(
+        {
+          action: AuditAction.UPDATE,
+          entityType: AuditEntityType.USER,
+          entityId: user.id,
+          companyId: user.companyId,
+          userId: user.id,
+          changes: { before: { email: previous }, after: { email: next } },
+        },
+        manager,
+      );
+      return { user: { name: user.name, email: next }, previous };
+    });
+
+    this.sendInBackground(() => this.mail.sendEmailChanged(previous, user.name, user.email));
+    return {
+      message: 'Adresse e-mail modifiée. Connectez-vous avec votre nouvelle adresse.',
+      email: user.email,
+    };
+  }
+
+  private async assertEmailFree(email: string, exceptUserId: string): Promise<void> {
+    const taken = await this.users.findOne({ where: { email }, select: { id: true } });
+    if (taken && taken.id !== exceptUserId) {
+      throw new ConflictAppException(
+        'Cette adresse est déjà utilisée par un autre compte.',
+        ErrorCode.DUPLICATE_RESOURCE,
+        { field: 'new_email' },
+      );
+    }
   }
 
   // ---------- Sessions actives ----------

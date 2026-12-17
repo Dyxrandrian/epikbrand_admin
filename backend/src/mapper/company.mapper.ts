@@ -6,6 +6,7 @@ export function toCompanyProfile(company: Company, includeBank: boolean) {
     id: company.id,
     name: company.name,
     logo_url: company.logoUrl,
+    brand_color: company.brandColor,
     cover_url: company.coverUrl,
     bio: company.bio,
     website_url: company.websiteUrl,
@@ -26,6 +27,17 @@ export function toCompanyProfile(company: Company, includeBank: boolean) {
       }
       : {}),
     created_at: company.createdAt,
+  };
+}
+
+/** Habillage public d'un espace : de quoi dessiner sa page de connexion, rien de plus. */
+export function toWorkspaceBranding(company: Company) {
+  return {
+    slug: company.slug,
+    name: company.name,
+    logo_url: company.logoUrl,
+    brand_color: company.brandColor,
+    status: company.status,
   };
 }
 

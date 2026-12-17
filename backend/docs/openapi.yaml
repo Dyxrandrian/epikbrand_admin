@@ -9,6 +9,7 @@ info:
 
     - **Authentification** : jeton JWT d'accès dans l'en-tête `Authorization: Bearer <jeton>`. Obtenu par `POST /auth/login`, renouvelé par `POST /auth/refresh`. Les routes publiques sont signalées.
     - **Multi-entreprise** : l'entreprise est toujours déduite du jeton, jamais d'un paramètre. Une ressource d'une autre entreprise répond **404**, comme si elle n'existait pas ; un identifiant d'une autre entreprise dans un corps de requête répond **422** sur le champ concerné.
+    - **Espaces (sous-domaines)** : chaque entreprise a son adresse `<slug>.tupleo.app`. L'application ouverte sur un sous-domaine envoie l'en-tête `X-Workspace: <slug>` : la connexion n'y accepte que les membres de cette entreprise (sinon `INVALID_CREDENTIALS`), le cookie de session est propre à l'espace, et un jeton d'une autre entreprise est refusé (**401** `WORKSPACE_MISMATCH`). Sans l'en-tête (domaine principal), tout compte peut se connecter. L'en-tête ne donne aucun droit : il ne fait que restreindre.
     - **Rôles** : `admin`, `manager`, `collaborator`. Le rôle est relu en base à chaque requête. Chaque opération indique ses rôles (`x-roles`) ; les droits fins (propriétaire, participant, statut) sont appliqués par ressource.
     - **Enveloppe** : `{ "data": … }` pour un objet ou une liste, `{ "data": [...], "meta": { "total", "page", "per_page", "total_pages", … } }` pour une liste paginée.
     - **Pagination et recherche** : `page`, `per_page` (100 maximum), `q` (recherche sans accents ni casse), `sort` (`-created_at,title`), `include` (relations, séparées par des virgules).
@@ -36,6 +37,8 @@ tags:
   description: Le profil de la personne connectée.
 - name: Entreprise
   description: Profil, réglages et utilisation du stockage de l'entreprise.
+- name: Plateforme
+  description: Console du super-administrateur Tupleo — création, suspension et suivi des entreprises.
 - name: Utilisateurs
   description: Gestion des comptes de l'entreprise et organigramme.
 - name: Listes de configuration
@@ -173,6 +176,139 @@ paths:
         limit: 5
         window: 900
         scope: user
+  /auth/email-change:
+    post:
+      tags:
+      - Authentification
+      summary: Demander un changement d'adresse e-mail
+      operationId: postAuthEmailChange
+      description: |-
+        Mot de passe actuel exigé. Un lien de confirmation (valable 24 h) est envoyé à la nouvelle adresse et l'adresse actuelle est prévenue. L'adresse ne change qu'au clic sur le lien ; une nouvelle demande remplace la précédente.
+
+        **Rôles** : tous les rôles authentifiés (les droits fins sont appliqués par ressource).
+        **Limite** : 5 requête(s) par 3600 s et par utilisateur.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestEmailChangeDto'
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                      pending_email:
+                        type: string
+                    required:
+                    - message
+                    - pending_email
+                required:
+                - data
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-roles:
+      - admin
+      - manager
+      - collaborator
+      x-rate-limit:
+        limit: 5
+        window: 3600
+        scope: user
+    delete:
+      tags:
+      - Authentification
+      summary: Annuler le changement d'adresse en attente
+      operationId: deleteAuthEmailChange
+      description: |-
+        Le lien envoyé ne fonctionne plus.
+
+        **Rôles** : tous les rôles authentifiés (les droits fins sont appliqués par ressource).
+      responses:
+        '204':
+          description: Aucun contenu.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-roles:
+      - admin
+      - manager
+      - collaborator
+  /auth/email-change/confirm:
+    post:
+      tags:
+      - Authentification
+      summary: Confirmer le changement d'adresse e-mail
+      operationId: postAuthEmailChangeConfirm
+      description: |-
+        Valide le jeton reçu à la nouvelle adresse. Toutes les sessions sont fermées : il faut se reconnecter avec la nouvelle adresse. L'ancienne adresse est prévenue.
+
+        **Accès** : route publique (sans jeton).
+        **Limite** : 10 requête(s) par 900 s et par adresse IP.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyEmailDto'
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                      email:
+                        type: string
+                    required:
+                    - message
+                    - email
+                required:
+                - data
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      security: []
+      x-roles:
+      - admin
+      - manager
+      - collaborator
+      x-rate-limit:
+        limit: 10
+        window: 900
+        scope: ip
   /auth/forgot-password:
     post:
       tags:
@@ -349,6 +485,18 @@ paths:
                 - data
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          description: E-mail ou mot de passe incorrect (`INVALID_CREDENTIALS`), y compris pour un compte d'une autre entreprise sur un sous-domaine.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Connexion refusée pour ce compte (`ACCOUNT_DISABLED`, `EMAIL_NOT_VERIFIED`, `COMPANY_SUSPENDED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '409':
           $ref: '#/components/responses/Conflict'
         '422':
@@ -468,7 +616,7 @@ paths:
       summary: Créer une entreprise et son administrateur
       operationId: postAuthRegister
       description: |-
-        Crée l'entreprise, son premier administrateur et les listes de configuration par défaut, puis envoie l'e-mail de vérification.
+        Crée l'entreprise, son premier administrateur et les listes de configuration par défaut, puis envoie l'e-mail de vérification. **Fermée par défaut** (403 `REGISTRATION_CLOSED`) : les entreprises sont créées par le super-administrateur (`POST /platform/companies`). S'ouvre avec `PUBLIC_REGISTRATION=true` (développement).
 
         **Accès** : route publique (sans jeton).
         **Limite** : 5 requête(s) par 3600 s et par adresse IP.
@@ -781,6 +929,49 @@ paths:
       - admin
       - manager
       - collaborator
+  /workspaces/{slug}:
+    get:
+      tags:
+      - Entreprise
+      summary: Habillage public d'un espace
+      operationId: getWorkspacesBySlug
+      description: |-
+        Nom, logo, couleur et statut de l'espace `<slug>`, pour dessiner sa page de connexion. Espace inconnu : 404.
+
+        **Accès** : route publique (sans jeton).
+        **Limite** : 60 requête(s) par 60 s et par adresse IP.
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 40
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/WorkspaceBranding'
+                required:
+                - data
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      security: []
+      x-roles:
+      - admin
+      - manager
+      - collaborator
+      x-rate-limit:
+        limit: 60
+        window: 60
+        scope: ip
   /company:
     get:
       tags:
@@ -12080,14 +12271,491 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
       x-roles:
       - admin
+  /platform/companies:
+    get:
+      tags:
+      - Plateforme
+      summary: Lister les entreprises
+      operationId: getPlatformCompanies
+      description: |-
+        Console du super-administrateur : métadonnées et compteurs de chaque entreprise (aucune donnée métier). `meta.counts` donne le nombre d'entreprises actives et suspendues.
+
+        **Accès** : super-administrateur de la plateforme.
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PerPage'
+      - $ref: '#/components/parameters/Search'
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - active
+          - suspended
+      - name: sort
+        in: query
+        required: false
+        description: 'Champs : name, slug, created_at (préfixe « - » pour décroissant). Défaut : -created_at.'
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PlatformCompany'
+                  meta:
+                    allOf:
+                    - $ref: '#/components/schemas/PaginationMeta'
+                    - type: object
+                      properties:
+                        counts:
+                          type: object
+                          properties:
+                            active:
+                              type: integer
+                            suspended:
+                              type: integer
+                          required:
+                          - active
+                          - suspended
+                      required:
+                      - counts
+                required:
+                - data
+                - meta
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-roles: []
+      x-platform: true
+    post:
+      tags:
+      - Plateforme
+      summary: Créer une entreprise
+      operationId: postPlatformCompanies
+      description: |-
+        Crée l'entreprise, ses données par défaut et son premier administrateur, qui reçoit une invitation par e-mail pour choisir son mot de passe. Une adresse déjà utilisée renvoie 409 `DUPLICATE_RESOURCE` ; un identifiant indisponible, 409 `SLUG_UNAVAILABLE` (`meta.reason` : invalid, reserved ou taken).
+
+        **Accès** : super-administrateur de la plateforme.
+        **Limite** : 30 requête(s) par 3600 s et par utilisateur.
+        **Idempotence** : en-tête `Idempotency-Key` pris en charge.
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+          maxLength: 128
+        description: 'Clé d''idempotence facultative (24 h, par utilisateur) : rejouer la même requête avec la même
+          clé renvoie la réponse d''origine.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePlatformCompanyDto'
+      responses:
+        '201':
+          description: Créée.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PlatformCompany'
+                required:
+                - data
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-roles: []
+      x-platform: true
+      x-rate-limit:
+        limit: 30
+        window: 3600
+        scope: user
+  /platform/companies/slug-availability:
+    get:
+      tags:
+      - Plateforme
+      summary: Vérifier un identifiant d'entreprise
+      operationId: getPlatformCompaniesSlugAvailability
+      description: |-
+        Identifiant d'URL (futur sous-domaine) libre ou non, avec la raison et une proposition libre.
+
+        **Accès** : super-administrateur de la plateforme.
+      parameters:
+      - name: slug
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 60
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SlugAvailability'
+                required:
+                - data
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-roles: []
+      x-platform: true
+  /platform/companies/{id}:
+    get:
+      tags:
+      - Plateforme
+      summary: Détail d'une entreprise
+      operationId: getPlatformCompaniesById
+      description: '**Accès** : super-administrateur de la plateforme.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identifiant (UUID).
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PlatformCompany'
+                required:
+                - data
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-roles: []
+      x-platform: true
+    patch:
+      tags:
+      - Plateforme
+      summary: Renommer, changer l'identifiant, suspendre ou réactiver une entreprise
+      operationId: patchPlatformCompaniesById
+      description: |-
+        La suspension coupe immédiatement les sessions de l'entreprise et bloque la connexion (`COMPANY_SUSPENDED`). Impossible de suspendre sa propre entreprise (409 `SELF_ACTION_FORBIDDEN`).
+
+        **Accès** : super-administrateur de la plateforme.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identifiant (UUID).
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePlatformCompanyDto'
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PlatformCompany'
+                required:
+                - data
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-roles: []
+      x-platform: true
+  /platform/companies/{id}/resend-invitation:
+    post:
+      tags:
+      - Plateforme
+      summary: Renvoyer l'invitation du premier administrateur
+      operationId: postPlatformCompaniesByIdResendInvitation
+      description: |-
+        Tant que l'administrateur n'a pas choisi son mot de passe (sinon 409 `INVALID_STATE`).
+
+        **Accès** : super-administrateur de la plateforme.
+        **Limite** : 10 requête(s) par 3600 s et par utilisateur.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identifiant (UUID).
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                      email:
+                        type: string
+                    required:
+                    - message
+                    - email
+                required:
+                - data
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-roles: []
+      x-platform: true
+      x-rate-limit:
+        limit: 10
+        window: 3600
+        scope: user
+  /platform/companies/{id}/admins:
+    get:
+      tags:
+      - Plateforme
+      summary: Administrateurs d'une entreprise
+      operationId: getPlatformCompaniesByIdAdmins
+      description: |-
+        Comptes au rôle administrateur, actifs puis désactivés.
+
+        **Accès** : super-administrateur de la plateforme.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identifiant (UUID).
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PlatformAdmin'
+                required:
+                - data
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-roles: []
+      x-platform: true
+    post:
+      tags:
+      - Plateforme
+      summary: Ajouter un administrateur
+      operationId: postPlatformCompaniesByIdAdmins
+      description: |-
+        Crée le compte et envoie une invitation par e-mail (valable 7 jours). Adresse déjà utilisée : 409 `DUPLICATE_RESOURCE`. Tracé dans le journal de l'entreprise comme « Système ».
+
+        **Accès** : super-administrateur de la plateforme.
+        **Idempotence** : en-tête `Idempotency-Key` pris en charge.
+        **Limite** : 30 requête(s) par 3600 s et par utilisateur.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identifiant (UUID).
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+          maxLength: 128
+        description: 'Clé d''idempotence facultative (24 h, par utilisateur) : rejouer la même requête avec la même
+          clé renvoie la réponse d''origine.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddPlatformAdminDto'
+      responses:
+        '201':
+          description: Créé.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PlatformAdmin'
+                required:
+                - data
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-roles: []
+      x-platform: true
+      x-rate-limit:
+        limit: 30
+        window: 3600
+        scope: user
+  /platform/companies/{id}/admins/{userId}:
+    patch:
+      tags:
+      - Plateforme
+      summary: Modifier un administrateur
+      operationId: patchPlatformCompaniesByIdAdminsByUserId
+      description: |-
+        - `email` : seulement tant que l'invitation n'est pas acceptée (sinon 409 `INVALID_STATE`) ; l'invitation est (re)envoyée à cette adresse ; la même adresse sert à renvoyer l'invitation.
+        - `role` : retire des administrateurs (manager ou collaborateur).
+        - `is_active` : désactive ou réactive le compte. Désactiver ou retirer ferme ses sessions.
+
+        L'entreprise garde toujours au moins un administrateur actif (422 `LAST_ADMIN`). Pas de suppression depuis la console. Tracé comme « Système ».
+
+        **Accès** : super-administrateur de la plateforme.
+        **Limite** : 60 requête(s) par 3600 s et par utilisateur.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identifiant (UUID).
+        schema:
+          type: string
+          format: uuid
+      - name: userId
+        in: path
+        required: true
+        description: Identifiant (UUID).
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePlatformAdminDto'
+      responses:
+        '200':
+          description: Succès.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PlatformAdmin'
+                required:
+                - data
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-roles: []
+      x-platform: true
+      x-rate-limit:
+        limit: 60
+        window: 3600
+        scope: user
   /health:
     get:
       tags:
       - Supervision
-      summary: Santé du service
+      summary: Vivacité du service
       operationId: getHealth
       description: |-
-        Sans authentification.
+        Le processus répond, sans rien vérifier d'autre. Pour la surveillance (page de statut), utiliser `/health/ready`.
 
         **Accès** : route publique (sans jeton).
       responses:
@@ -12110,34 +12778,95 @@ paths:
       - admin
       - manager
       - collaborator
-  /health/secure:
+  /health/ready:
     get:
       tags:
       - Supervision
-      summary: Santé détaillée (authentifiée)
-      operationId: getHealthSecure
-      description: '**Rôles** : admin.'
+      summary: Disponibilité du service (sonde de la page de statut)
+      operationId: getHealthReady
+      description: |-
+        Vérifie réellement la base de données et le stockage des fichiers (3 s maximum chacun). **200** si tout répond, **503** sinon. La cause détaillée n'est écrite que dans le journal du serveur. Jamais mis en cache.
+
+        **Accès** : route publique (sans jeton).
       responses:
         '200':
-          description: Succès.
+          description: Tout répond.
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   data:
-                    type: object
-                    additionalProperties: true
+                    $ref: '#/components/schemas/HealthReport'
                 required:
                 - data
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: Au moins un élément est en panne.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/HealthReport'
+                required:
+                - data
         '429':
           $ref: '#/components/responses/TooManyRequests'
+      security: []
       x-roles:
       - admin
+      - manager
+      - collaborator
+  /health/ready/{check}:
+    get:
+      tags:
+      - Supervision
+      summary: Disponibilité d'un élément
+      operationId: getHealthReadyByCheck
+      description: |-
+        Un seul élément (`database` ou `storage`), pour un composant distinct de la page de statut. **200** ou **503** ; élément inconnu : 404.
+
+        **Accès** : route publique (sans jeton).
+      parameters:
+      - name: check
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - database
+          - storage
+      responses:
+        '200':
+          description: L'élément répond.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/HealthReport'
+                required:
+                - data
+        '503':
+          description: L'élément est en panne.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/HealthReport'
+                required:
+                - data
+        '404':
+          $ref: '#/components/responses/NotFound'
+      security: []
+      x-roles:
+      - admin
+      - manager
+      - collaborator
 components:
   securitySchemes:
     bearerAuth:
@@ -13610,9 +14339,63 @@ components:
       required:
       - version
       additionalProperties: false
+    HealthReport:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - ok
+          - error
+        checks:
+          type: object
+          properties:
+            database:
+              type: string
+              enum:
+              - ok
+              - error
+            storage:
+              type: string
+              enum:
+              - ok
+              - error
+      required:
+      - status
+      - checks
+    WorkspaceBranding:
+      type: object
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        logo_url:
+          type: string
+          nullable: true
+          description: Chemin public de l'image (/api/v1/files/public/…).
+        brand_color:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum:
+          - active
+          - suspended
+      required:
+      - slug
+      - name
+      - logo_url
+      - brand_color
+      - status
     UpdateCompanyDto:
       type: object
       properties:
+        brand_color:
+          type: string
+          nullable: true
+          pattern: ^#[0-9a-f]{6}$
+          description: Couleur principale de l'espace (marque blanche). null = couleur Tupleo.
         name:
           type: string
           maxLength: 100
@@ -14126,6 +14909,20 @@ components:
           type: string
           format: uuid
       additionalProperties: false
+    RequestEmailChangeDto:
+      type: object
+      properties:
+        new_email:
+          type: string
+          format: email
+          maxLength: 254
+        current_password:
+          type: string
+          maxLength: 128
+      required:
+      - new_email
+      - current_password
+      additionalProperties: false
     VerifyEmailDto:
       type: object
       properties:
@@ -14472,6 +15269,10 @@ components:
         logo_url:
           type: string
           nullable: true
+        brand_color:
+          type: string
+          nullable: true
+          description: Couleur principale de l'espace (#rrggbb), null = couleur Tupleo.
         cover_url:
           type: string
           nullable: true
@@ -15605,6 +16406,228 @@ components:
         job_title:
           type: string
           nullable: true
+    PlatformAdmin:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum:
+          - admin
+          - manager
+          - collaborator
+        is_active:
+          type: boolean
+        invitation_pending:
+          type: boolean
+          description: Le compte n'a pas encore choisi son mot de passe.
+        last_login_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - name
+      - email
+      - role
+      - is_active
+      - invitation_pending
+      - last_login_at
+      - created_at
+    AddPlatformAdminDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          maxLength: 254
+      required:
+      - name
+      - email
+      additionalProperties: false
+    UpdatePlatformAdminDto:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        role:
+          type: string
+          enum:
+          - manager
+          - collaborator
+        is_active:
+          type: boolean
+      additionalProperties: false
+    PlatformCompany:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+          description: Identifiant d'URL unique, futur sous-domaine (<slug>.tupleo.app).
+        status:
+          type: string
+          enum:
+          - active
+          - suspended
+        suspended_at:
+          type: string
+          format: date-time
+          nullable: true
+        logo_url:
+          type: string
+          nullable: true
+        default_currency:
+          type: string
+        timezone:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        storage_used_bytes:
+          type: integer
+        storage_quota_bytes:
+          type: integer
+        users_total:
+          type: integer
+        users_active:
+          type: integer
+        last_activity_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Dernière connexion d'un membre.
+        owner:
+          type: object
+          nullable: true
+          description: Premier administrateur de l'entreprise.
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+              nullable: true
+            email:
+              type: string
+              nullable: true
+            invitation_pending:
+              type: boolean
+          required:
+          - id
+          - name
+          - email
+          - invitation_pending
+      required:
+      - id
+      - name
+      - slug
+      - status
+      - suspended_at
+      - logo_url
+      - default_currency
+      - timezone
+      - created_at
+      - storage_used_bytes
+      - storage_quota_bytes
+      - users_total
+      - users_active
+      - last_activity_at
+      - owner
+    CreatePlatformCompanyDto:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        slug:
+          type: string
+          minLength: 3
+          maxLength: 40
+          pattern: ^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$
+        admin_name:
+          type: string
+          maxLength: 100
+        admin_email:
+          type: string
+          format: email
+          maxLength: 254
+        default_currency:
+          type: string
+          pattern: ^[A-Za-z]{3}$
+        timezone:
+          type: string
+          description: Fuseau IANA (ex. Indian/Antananarivo).
+      required:
+      - name
+      - slug
+      - admin_name
+      - admin_email
+      additionalProperties: false
+    UpdatePlatformCompanyDto:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        slug:
+          type: string
+          minLength: 3
+          maxLength: 40
+          pattern: ^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$
+        status:
+          type: string
+          enum:
+          - active
+          - suspended
+      additionalProperties: false
+    SlugAvailability:
+      type: object
+      properties:
+        slug:
+          type: string
+        available:
+          type: boolean
+        reason:
+          type: string
+          nullable: true
+          enum:
+          - invalid
+          - reserved
+          - taken
+          - null
+        message:
+          type: string
+          nullable: true
+        suggestion:
+          type: string
+          nullable: true
+      required:
+      - slug
+      - available
+      - reason
+      - message
+      - suggestion
     Profile:
       type: object
       properties:
@@ -15646,6 +16669,14 @@ components:
         created_at:
           type: string
           format: date-time
+        is_platform_admin:
+          type: boolean
+          description: Super-administrateur de la plateforme (console des entreprises).
+        pending_email:
+          type: string
+          format: email
+          nullable: true
+          description: Nouvelle adresse en attente de confirmation (lien envoyé).
     Project:
       type: object
       properties:

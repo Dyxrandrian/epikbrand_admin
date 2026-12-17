@@ -1,5 +1,7 @@
 import { ApiError, CLIENT_ERROR_CODES, readErrorCode } from './api-error';
+import { workspaceHeaders } from '@/config/workspace';
 import { getAccessToken, notifySessionExpired, refreshSession } from './auth-bridge';
+import { GATEWAY_DOWN, reportReachable, reportUnreachable } from './connectivity';
 
 const TIMEOUT_MS = 30_000;
 
@@ -30,19 +32,26 @@ function toTransportError(cause: unknown): ApiError {
 async function send(request: Request, token: string | null): Promise<Response> {
   const headers = new Headers(request.headers);
   if (token) headers.set('Authorization', `Bearer ${token}`);
+  for (const [name, value] of Object.entries(workspaceHeaders())) headers.set(name, value);
   if (!headers.has('Accept')) headers.set('Accept', 'application/json');
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(TIMEOUT_MS)]);
   const credentials: RequestCredentials = COOKIE_PATH.test(new URL(request.url).pathname)
     ? 'include'
     : 'omit';
 
+  let response: Response;
   try {
-    return await fetch(new Request(request, { headers, signal, credentials }));
+    response = await fetch(new Request(request, { headers, signal, credentials }));
   } catch (cause) {
     // Annulation voulue par l'appelant (TanStack Query, démontage) : on la laisse passer telle quelle.
     if (request.signal.aborted) throw cause;
+    reportUnreachable();
     throw toTransportError(cause);
   }
+  // Bandeau de connexion : une réponse de l'application prouve que la liaison fonctionne.
+  if (GATEWAY_DOWN.has(response.status)) reportUnreachable();
+  else reportReachable();
+  return response;
 }
 
 /**

@@ -39,10 +39,14 @@ export const useAuthStore = create<AuthState>()((set) => ({
 export const isAuthenticated = (): boolean => useAuthStore.getState().status === 'authenticated';
 
 /** Droit de la personne connectée sur une opération du contrat (R17), hors composant (gardes de route). */
-export const canCurrentUser = (operation: Permission): boolean =>
-  can(useAuthStore.getState().profile?.role, operation);
+export const canCurrentUser = (operation: Permission): boolean => {
+  const profile = useAuthStore.getState().profile;
+  return can(profile?.role, operation, profile?.is_platform_admin === true);
+};
 
 /** Même chose dans un composant : se met à jour si le profil change. */
 export function useCan(operation: Permission): boolean {
-  return useAuthStore((s) => can(s.profile?.role, operation));
+  return useAuthStore((s) =>
+    can(s.profile?.role, operation, s.profile?.is_platform_admin === true),
+  );
 }

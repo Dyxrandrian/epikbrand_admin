@@ -1,0 +1,126 @@
+# Chaîne de contrôle (F22, R37) : types, lint, format, tests, construction ; puis les parcours
+# critiques de bout en bout (R39) contre la vraie API et une base PostgreSQL éphémère.
+name: CI
+
+on:
+  push:
+    branches: [main, preprod]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '26'
+
+jobs:
+  backend:
+    name: Backend — types, lint, tests, build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit -p tsconfig.json
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  frontend:
+    name: Frontend — types, lint, format, tests, build, poids
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      # Valeur de construction : l'adresse réelle est fixée au déploiement (F23).
+      VITE_API_URL: https://api.tupleo.app/api/v1
+    steps:
+      # Le dépôt entier : les simulations des tests sont vérifiées contre backend/docs/openapi.yaml.
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build
+      - run: npm run size
+
+  e2e:
+    name: Tests d'API et parcours critiques
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: tupleo
+          POSTGRES_PASSWORD: tupleo
+          POSTGRES_DB: tupleo_e2e
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U tupleo"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Base éphémère du service ci-dessus : aucun secret réel.
+      E2E_DATABASE_READY: '1'
+      DB_HOST: localhost
+      DB_PORT: '5432'
+      DB_USERNAME: tupleo
+      DB_PASSWORD: tupleo
+      DB_NAME: tupleo_e2e
+      JWT_ACCESS_SECRET: ci-only-access-secret-for-e2e-runs-0123456789
+      REFRESH_COOKIE_SECURE: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - name: Dépendances
+        run: |
+          npm ci --prefix backend
+          npm ci --prefix frontend
+      - name: Schéma de la base (migrations)
+        working-directory: backend
+        run: npm run migration:run
+      - name: Tests d'API (droits, isolation, sessions, factures, paie)
+        working-directory: backend
+        run: npm run test:e2e
+      - name: Navigateur Playwright
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Parcours
+        working-directory: frontend
+        run: npx playwright test
+      - name: Rapport en cas d'échec
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          retention-days: 7

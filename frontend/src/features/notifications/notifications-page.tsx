@@ -13,6 +13,7 @@ import { ErrorState } from '@/components/states/error-state';
 import { LoadingState } from '@/components/states/loading-state';
 import { Button } from '@/components/ui/button';
 import { NotificationItem } from './notification-item';
+import { ReportSubscriptionSection } from '@/features/admin';
 import { NotificationPreferences } from './notification-preferences';
 import {
   NOTIFICATION_TYPES,
@@ -105,7 +106,10 @@ export function NotificationsPage() {
       </nav>
 
       {view === 'preferences' ? (
-        <NotificationPreferences />
+        <div className="space-y-6">
+          <NotificationPreferences />
+          <ReportSubscriptionSection />
+        </div>
       ) : (
         <NotificationList
           unreadOnly={view === 'unread'}

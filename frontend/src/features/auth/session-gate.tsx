@@ -18,12 +18,8 @@ export function SessionGate({ children }: { children: ReactNode }) {
 
   if (status === 'booting') {
     return (
-      <div
-        role="status"
-        aria-label={t('auth.session.loading')}
-        className="grid min-h-dvh place-items-center bg-background"
-      >
-        <ThreeDots />
+      <div className="grid min-h-dvh place-items-center bg-background">
+        <ThreeDots label={t('auth.session.loading')} />
       </div>
     );
   }

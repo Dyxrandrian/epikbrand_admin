@@ -40,8 +40,8 @@ export function VerifyEmailPage({ token }: { token: string | undefined }) {
       }
     >
       {state.kind === 'loading' ? (
-        <div role="status" aria-label={t('auth.verify.loading')} className="py-6">
-          <ThreeDots />
+        <div className="py-6">
+          <ThreeDots label={t('auth.verify.loading')} />
         </div>
       ) : state.kind === 'done' ? (
         <Notice>{t('auth.verify.done')}</Notice>

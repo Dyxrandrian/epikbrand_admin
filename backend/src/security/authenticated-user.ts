@@ -7,6 +7,8 @@ export interface AuthenticatedUser {
   role: UserRole;
   name: string;
   email: string;
+  /** Super-administrateur de la plateforme (console des entreprises). */
+  isPlatformAdmin?: boolean;
 }
 
 export interface AuthenticatedRequest extends Request {

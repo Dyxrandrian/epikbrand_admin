@@ -271,7 +271,7 @@ export class SalaryService {
           userId: admin.id,
           changes: {
             before: diff?.before ?? {},
-            after: { ...(diff?.after ?? {}), ...(linesCount !== null ? { lines_recomputed: linesCount } : {}) },
+            after: { ...diff?.after, ...(linesCount !== null ? { lines_recomputed: linesCount } : {}) },
           },
         },
         manager,

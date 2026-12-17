@@ -10,7 +10,6 @@ import { monthsBetween } from '../payroll/payroll-calendar.js';
 import { monthRange, weekRange } from '../projects/project-dates.js';
 import { DashboardCacheService } from './dashboard-cache.js';
 import { CHARTS } from './dashboard-meta.js';
-import { DASHBOARD_RULES } from './dashboard-rules.js';
 import { DashboardContextService, pct, periodView, resolvePeriod, round2 } from './dashboard-support.js';
 import type { DashboardContext, Period } from './dashboard-support.js';
 

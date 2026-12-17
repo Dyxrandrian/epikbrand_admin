@@ -9,6 +9,7 @@ import { UserRole } from '../enums/app.enums.js';
 @Check('chk_user_dependents', '"dependents_count" BETWEEN 0 AND 50')
 @Index('idx_search_users_full', { synchronize: false })
 @Index('idx_search_users', { synchronize: false })
+@Index('idx_users_company', { synchronize: false })
 @Entity('users')
 export class User {
   @PrimaryGeneratedColumn('uuid')
@@ -35,6 +36,17 @@ export class User {
 
   @Column({ name: 'is_active', type: 'boolean', default: true })
   isActive: boolean;
+
+  /** Nouvelle adresse en attente de confirmation (lien envoyé à cette adresse). */
+  @Column({ name: 'pending_email', type: 'varchar', length: 254, nullable: true })
+  pendingEmail: string | null;
+
+  @Column({ name: 'pending_email_requested_at', type: 'timestamptz', nullable: true })
+  pendingEmailRequestedAt: Date | null;
+
+  /** Super-administrateur de la plateforme : posé par script uniquement, jamais par l'API. */
+  @Column({ name: 'is_platform_admin', type: 'boolean', default: false })
+  isPlatformAdmin: boolean;
 
   @Column({ name: 'is_verified', type: 'boolean', default: false })
   isVerified: boolean;

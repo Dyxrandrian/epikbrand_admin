@@ -1,6 +1,8 @@
 import { AlertTriangle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { CLIENT_ERROR_CODES, isApiError } from '@/api/api-error';
 import { errorMessage } from '@/api/error-message';
+import { StatusPageLink } from '@/components/status-page-link';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -13,6 +15,12 @@ interface ErrorStateProps {
 
 export function ErrorState({ error, onRetry, className }: ErrorStateProps) {
   const { t } = useTranslation();
+  // Panne probable (réseau, serveur, délai) : la page de statut dit si un incident est en cours.
+  const outage =
+    isApiError(error) &&
+    (error.status >= 500 ||
+      error.code === CLIENT_ERROR_CODES.network ||
+      error.code === CLIENT_ERROR_CODES.timeout);
   return (
     <div
       role="alert"
@@ -28,6 +36,7 @@ export function ErrorState({ error, onRetry, className }: ErrorStateProps) {
           {t('actions.retry')}
         </Button>
       ) : null}
+      {outage ? <StatusPageLink label={t('status.checkIncident')} /> : null}
     </div>
   );
 }

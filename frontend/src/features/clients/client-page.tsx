@@ -196,14 +196,16 @@ function ClientSheet({ client }: { client: ClientDetail }) {
 
 function Stat({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-border bg-card p-4">
-      <div className="grid size-9 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
-        <Icon className="size-4" aria-hidden />
-      </div>
-      <div className="min-w-0">
-        <dt className="text-xs text-muted-foreground">{label}</dt>
-        <dd className="truncate text-lg font-semibold text-foreground tabular-nums">{value}</dd>
-      </div>
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 rounded-lg border border-border bg-card p-4">
+      <dt className="contents">
+        <span className="row-span-2 grid size-9 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
+          <Icon className="size-4" aria-hidden />
+        </span>
+        <span className="text-xs text-muted-foreground">{label}</span>
+      </dt>
+      <dd className="col-start-2 truncate text-lg font-semibold text-foreground tabular-nums">
+        {value}
+      </dd>
     </div>
   );
 }

@@ -40,6 +40,8 @@ export function TokenPasswordPage({ mode, token: tokenFromUrl }: Props) {
     resolver: zodResolver(schema),
     defaultValues: { [field]: '', confirm: '' },
   });
+  const { setFocus } = form;
+  useEffect(() => setFocus(field), [setFocus, field]); // focus initial sans autoFocus
   const { errors, isSubmitting } = form.formState;
 
   if (!token) {
@@ -74,7 +76,6 @@ export function TokenPasswordPage({ mode, token: tokenFromUrl }: Props) {
         <PasswordField
           label={t('auth.common.newPassword')}
           autoComplete="new-password"
-          autoFocus
           hint={t('auth.validation.hint12')}
           error={errors[field]?.message}
           {...form.register(field)}

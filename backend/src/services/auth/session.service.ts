@@ -73,10 +73,21 @@ export class SessionService {
       throw new NotAuthenticatedException('Votre session a expiré.', ErrorCode.TOKEN_EXPIRED);
     }
 
-    const user = await this.users.findOne({ where: { id: record.userId } });
-    if (!user || !user.isActive || !user.isVerified) {
+    const user = await this.users.findOne({
+      where: { id: record.userId },
+      relations: { company: true },
+    });
+    const suspended = user?.company?.status === 'suspended' && !user.isPlatformAdmin;
+    if (!user || !user.isActive || !user.isVerified || suspended) {
       await this.revokeFamily(record.familyId);
       throw this.invalidSession();
+    }
+    // Le cookie d'un espace ne sert que sur son sous-domaine (la session n'est pas révoquée).
+    if (meta.workspace && user.company?.slug !== meta.workspace) {
+      throw new NotAuthenticatedException(
+        "Cette session appartient à un autre espace.",
+        ErrorCode.WORKSPACE_MISMATCH,
+      );
     }
 
     const raw = generateOpaqueToken();

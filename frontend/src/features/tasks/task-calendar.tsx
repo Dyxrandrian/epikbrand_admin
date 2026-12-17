@@ -131,7 +131,7 @@ export function TaskCalendarView({
       <p className="text-sm text-muted-foreground">
         {canMove ? t('tasks.calendar.hintManage') : t('tasks.calendar.hint')}
       </p>
-      <div className="rounded-lg border border-border bg-card p-3 text-sm">
+      <div className="rounded-lg border border-border bg-card p-3 text-sm app-calendar">
         <FullCalendar
           plugins={[dayGridPlugin, interactionPlugin, classicTheme]}
           locale={frLocale}

@@ -24,6 +24,10 @@ export function toProfile(user: User) {
     matricule: user.matricule,
     last_login_at: user.lastLoginAt,
     created_at: user.createdAt,
+    /** Super-admin de la plateforme : ouvre la console des entreprises. */
+    is_platform_admin: user.isPlatformAdmin === true,
+    /** Nouvelle adresse en attente de confirmation, sinon null. */
+    pending_email: user.pendingEmail ?? null,
   };
 }
 

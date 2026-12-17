@@ -78,10 +78,10 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --muted-foreground: oklch(0.5 0 0); /* AA : ≥ 4,5:1 sur muted et les fonds de tableau */
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: oklch(0.505 0.213 27.518); /* AA aussi sur son fond teinté à 10 % */
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
@@ -168,4 +168,20 @@
   --chart-axis: #474747;
   --chart-track: #0f4a96;
   --delta-up: #53c556;
+}
+
+/* Calendrier des tâches : FullCalendar suit les jetons de l'application (clair et sombre). */
+.app-calendar {
+  --fc-classic-background: var(--card);
+  --fc-classic-foreground: var(--card-foreground);
+  --fc-classic-faint-foreground: var(--muted-foreground);
+  --fc-classic-muted-foreground: var(--muted-foreground);
+  --fc-classic-border: var(--border);
+  --fc-classic-strong-border: var(--input);
+  --fc-classic-faint: color-mix(in oklab, var(--foreground) 4%, transparent);
+  --fc-classic-muted: color-mix(in oklab, var(--foreground) 8%, transparent);
+  --fc-classic-strong: color-mix(in oklab, var(--foreground) 14%, transparent);
+  /* Même bleu, à peine plus soutenu : texte blanc des tâches lisible (AA ≥ 4,5:1). */
+  --fc-classic-primary: #2a74c0;
+  --fc-classic-today: color-mix(in oklab, var(--primary) 8%, transparent);
 }

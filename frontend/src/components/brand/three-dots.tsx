@@ -1,12 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
-export function ThreeDots({ className }: { className?: string }) {
+export function ThreeDots({ className, label }: { className?: string; label?: string }) {
   const { t } = useTranslation();
   return (
-    <span
-      role="status"
-      aria-label={t('states.loading')}
+    <output
+      aria-label={label ?? t('states.loading')}
       className={cn('inline-flex items-center gap-1', className)}
     >
       {[0, 1, 2].map((index) => (
@@ -16,6 +15,6 @@ export function ThreeDots({ className }: { className?: string }) {
           style={{ animationDelay: `${index * 150}ms` }}
         />
       ))}
-    </span>
+    </output>
   );
 }

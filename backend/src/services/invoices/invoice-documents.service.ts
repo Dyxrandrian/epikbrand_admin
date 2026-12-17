@@ -323,7 +323,7 @@ export class InvoiceDocumentsService {
           entityId: quote.id,
           companyId,
           userId: user.id,
-          changes: { after: { invoice_id: fresh.id, ...(diffChanges(quote, quoteAfter, INVOICE_AUDIT_FIELDS)?.after ?? {}) } },
+          changes: { after: { invoice_id: fresh.id, ...diffChanges(quote, quoteAfter, INVOICE_AUDIT_FIELDS)?.after } },
         },
         manager,
       );

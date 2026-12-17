@@ -21,7 +21,7 @@ describe("Journal d'audit", () => {
 
   const createCompany = async (name: string): Promise<string> => {
     const rows: Array<{ id: string }> = await ds.query(
-      'INSERT INTO companies (name) VALUES ($1) RETURNING id',
+      "INSERT INTO companies (name, slug) VALUES ($1, 't-' || substr(md5(random()::text), 1, 12)) RETURNING id",
       [name],
     );
     return rows[0].id;

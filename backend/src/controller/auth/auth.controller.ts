@@ -17,6 +17,7 @@ import {
   InviteUserDto,
   LoginDto,
   RegisterCompanyDto,
+  RequestEmailChangeDto,
   ResetPasswordDto,
   VerifyEmailDto,
 } from '../../dto/auth/index.js';
@@ -177,6 +178,30 @@ export class AuthController {
     @Body() dto: ChangePasswordDto,
   ) {
     return this.account.changePassword(user.id, dto);
+  }
+
+  @RateLimit({ limit: 5, windowSeconds: 3600, scope: 'user' })
+  @HttpCode(200)
+  @Post('email-change')
+  requestEmailChange(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: RequestEmailChangeDto,
+  ) {
+    return this.account.requestEmailChange(user.id, dto);
+  }
+
+  @HttpCode(204)
+  @Delete('email-change')
+  cancelEmailChange(@CurrentUser() user: AuthenticatedUser) {
+    return this.account.cancelEmailChange(user.id);
+  }
+
+  @Public()
+  @RateLimit({ limit: 10, windowSeconds: 900, scope: 'ip' })
+  @HttpCode(200)
+  @Post('email-change/confirm')
+  confirmEmailChange(@Body() dto: VerifyEmailDto) {
+    return this.account.confirmEmailChange(dto.token);
   }
 
   @Get('sessions')

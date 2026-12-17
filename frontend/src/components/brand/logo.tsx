@@ -15,11 +15,7 @@ interface LogoProps {
 export function Logo({ variant = 'full', className }: LogoProps) {
   const { t } = useTranslation();
   const { resolvedTheme } = useTheme();
-  const src =
-    variant === 'icon'
-      ? SRC.icon
-      : variant === 'sidebar' || resolvedTheme === 'dark'
-        ? SRC.dark
-        : SRC.light;
+  // La barre latérale suit le thème (claire en mode clair) : la variante « sidebar » aussi.
+  const src = variant === 'icon' ? SRC.icon : resolvedTheme === 'dark' ? SRC.dark : SRC.light;
   return <img src={src} alt={t('appName')} className={className} draggable={false} />;
 }

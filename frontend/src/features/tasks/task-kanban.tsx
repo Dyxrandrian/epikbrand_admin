@@ -22,7 +22,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Plus } from 'lucide-react';
+import { GripVertical, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { isApiError } from '@/api/api-error';
@@ -317,7 +317,15 @@ function KanbanColumn({
 
 function SortableCard({ task, onOpen }: { task: Task; onOpen: () => void }) {
   const rights = useTaskRights(task);
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
     id: task.id,
     // Un collaborateur ne déplace que les tâches qui lui sont assignées (le serveur le vérifie aussi).
     disabled: !rights.canWork,
@@ -332,7 +340,16 @@ function SortableCard({ task, onOpen }: { task: Task; onOpen: () => void }) {
       <KanbanCardView
         task={task}
         onOpen={onOpen}
-        handleProps={rights.canWork ? { ...attributes, ...listeners } : undefined}
+        drag={
+          rights.canWork
+            ? {
+                // Souris et doigt : toute la carte se saisit, comme avant.
+                pointer: { onPointerDown: listeners?.onPointerDown },
+                // Clavier et lecteurs d'écran : la poignée (pas d'éléments interactifs imbriqués).
+                handle: { ...attributes, ...listeners, ref: setActivatorNodeRef },
+              }
+            : undefined
+        }
       />
     </li>
   );
@@ -341,26 +358,39 @@ function SortableCard({ task, onOpen }: { task: Task; onOpen: () => void }) {
 function KanbanCardView({
   task,
   onOpen,
-  handleProps,
+  drag,
   className,
 }: {
   task: Task;
   onOpen?: () => void;
-  handleProps?: Record<string, unknown>;
+  drag?: {
+    pointer: Record<string, unknown>;
+    handle: Record<string, unknown> & { ref: (node: HTMLElement | null) => void };
+  };
   className?: string;
 }) {
   const { t } = useTranslation();
   return (
     <article
-      {...handleProps}
-      aria-roledescription={handleProps ? t('tasks.kanban.card') : undefined}
+      {...drag?.pointer}
       aria-label={task.title}
       className={cn(
-        'space-y-2 rounded-md border border-border bg-card p-3 text-left shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        handleProps && 'cursor-grab active:cursor-grabbing',
+        'relative space-y-2 rounded-md border border-border bg-card p-3 text-left shadow-xs',
+        drag && 'cursor-grab pr-8 active:cursor-grabbing',
         className,
       )}
     >
+      {drag ? (
+        <button
+          type="button"
+          {...drag.handle}
+          aria-roledescription={t('tasks.kanban.card')}
+          aria-label={t('tasks.kanban.move', { title: task.title })}
+          className="absolute top-2 right-1.5 grid size-6 place-items-center rounded-sm text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <GripVertical className="size-4" aria-hidden />
+        </button>
+      ) : null}
       {task.labels.length > 0 ? (
         <div className="flex flex-wrap gap-1">
           {task.labels.map((label) => (

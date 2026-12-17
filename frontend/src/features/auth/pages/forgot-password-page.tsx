@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
@@ -18,6 +18,8 @@ export function ForgotPasswordPage() {
   const schema = z.object({ email: z.email(t('auth.validation.email')) });
   type Values = z.infer<typeof schema>;
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { email: '' } });
+  const { setFocus } = form;
+  useEffect(() => setFocus('email'), [setFocus]); // focus initial sans autoFocus
   const { errors, isSubmitting } = form.formState;
 
   const onSubmit = form.handleSubmit(async ({ email }) => {
@@ -48,7 +50,6 @@ export function ForgotPasswordPage() {
             label={t('auth.common.email')}
             type="email"
             autoComplete="email"
-            autoFocus
             error={errors.email?.message}
             {...form.register('email')}
           />

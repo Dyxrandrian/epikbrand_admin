@@ -1,4 +1,4 @@
-import { OPERATION_ROLES, ROLES } from './permissions.generated';
+import { OPERATION_ROLES, PLATFORM_OPERATIONS, ROLES } from './permissions.generated';
 
 export type Role = (typeof ROLES)[number];
 /** « MÉTHODE /chemin » tel qu'écrit dans openapi.yaml, ex. `GET /invoices`. */
@@ -38,11 +38,22 @@ function rolesFor(permission: Permission): readonly string[] {
     : OPERATION_ROLES[permission as OperationKey];
 }
 
+const PLATFORM = new Set<string>(PLATFORM_OPERATIONS);
+
+/** Opération de la console du super-administrateur (`x-platform` dans le contrat). */
+export const isPlatformOperation = (permission: Permission): boolean => PLATFORM.has(permission);
+
 /**
- * Le rôle a-t-il ce droit ? Source unique : les `x-roles` du contrat et les règles fines ci-dessus (R17).
- * Sert à masquer ce qui est interdit ; le serveur reste seul juge et peut répondre 403 ou 404 (R16).
+ * La personne a-t-elle ce droit ? Source unique : les `x-roles` du contrat, `x-platform` pour la console
+ * du super-administrateur, et les règles fines ci-dessus (R17). Sert à masquer ce qui est interdit ;
+ * le serveur reste seul juge et peut répondre 403 ou 404 (R16).
  */
-export function can(role: string | null | undefined, permission: Permission): boolean {
+export function can(
+  role: string | null | undefined,
+  permission: Permission,
+  platformAdmin = false,
+): boolean {
+  if (isPlatformOperation(permission)) return platformAdmin;
   if (!isRole(role)) return false;
   return rolesFor(permission).includes(role);
 }

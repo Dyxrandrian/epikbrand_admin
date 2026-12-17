@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { validateEnv } from './config/env.validation.js';
-import { buildDataSourceOptions } from './database/database.config.js';
+import { buildAppDataSourceOptions } from './database/database.config.js';
 import { HealthModule } from './module/health.module.js';
 import { SecurityModule } from './module/security.module.js';
 import { AuthModule } from './module/auth.module.js';
@@ -27,13 +27,14 @@ import { DashboardsModule } from './module/dashboards.module.js';
 import { ShortcutsModule } from './module/shortcuts.module.js';
 import { ExportsModule } from './module/exports.module.js';
 import { ImportsModule } from './module/imports.module.js';
+import { PlatformModule } from './module/platform.module.js';
 import { ReportsModule } from './module/reports.module.js';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
     TypeOrmModule.forRootAsync({
-      useFactory: () => buildDataSourceOptions(process.env),
+      useFactory: () => buildAppDataSourceOptions(process.env),
     }),
     HealthModule,
     SecurityModule,
@@ -59,6 +60,7 @@ import { ReportsModule } from './module/reports.module.js';
     ShortcutsModule,
     ExportsModule,
     ImportsModule,
+    PlatformModule,
     ReportsModule,
   ],
 })

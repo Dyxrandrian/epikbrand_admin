@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type { EntityManager } from 'typeorm';
+import { insertRows } from '../bulk-insert.js';
 import type { RawRecord } from '../csv-reader.js';
 import { presetsFor } from '../import-presets.js';
 import type { ApplyContext, ApplyResult, FieldSpec, ImportContext, ImportHandler, ImportedRow, ParsedRow } from '../import-types.js';
@@ -74,13 +75,14 @@ export class ClientsImportHandler implements ImportHandler {
   }
 
   async apply(manager: EntityManager, ctx: ApplyContext, rows: ImportedRow[]): Promise<ApplyResult> {
-    for (const { data: d } of rows) {
-      await manager.query(
-        `INSERT INTO clients (company_id, company_name, contact_name, email, phone, address, nif, stat, version)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 1)`,
-        [ctx.companyId, d.company_name, d.contact_name, d.email, d.phone, d.address, d.nif, d.stat],
-      );
-    }
+    await insertRows(
+      manager,
+      'clients',
+      ['company_id', 'company_name', 'contact_name', 'email', 'phone', 'address', 'nif', 'stat', 'version'],
+      rows.map(({ data: d }) => [
+        ctx.companyId, d.company_name, d.contact_name, d.email, d.phone, d.address, d.nif, d.stat, 1,
+      ]),
+    );
     return { created: rows.length };
   }
 }

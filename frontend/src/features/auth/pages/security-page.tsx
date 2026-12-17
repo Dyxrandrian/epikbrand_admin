@@ -8,9 +8,9 @@ import { Button } from '@/components/ui/button';
 import { authApi, type SessionInfo } from '../auth-api';
 import { applyApiError, authErrorMessage } from '../auth-errors';
 import { useAuthStore } from '../auth-store';
-import { signOut } from '../session';
+import { reloadProfile, signOut } from '../session';
 import { FormAlert, Notice } from '../components/auth-layout';
-import { PasswordField } from '../components/text-field';
+import { PasswordField, TextField } from '../components/text-field';
 
 const SESSIONS_KEY = ['auth', 'sessions'] as const;
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' });
@@ -23,9 +23,105 @@ export function SecurityPage() {
         <h1 className="text-2xl font-semibold text-foreground">{t('auth.security.title')}</h1>
         <p className="text-sm text-muted-foreground">{t('auth.security.subtitle')}</p>
       </header>
+      <EmailCard />
       <ChangePasswordCard />
       <SessionsCard />
     </div>
+  );
+}
+
+/** Changement d'adresse : il ne prend effet qu'au clic sur le lien envoyé à la nouvelle adresse. */
+function EmailCard() {
+  const { t } = useTranslation();
+  const profile = useAuthStore((s) => s.profile);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [sent, setSent] = useState<string | null>(null);
+  const current = profile?.email ?? '';
+  const pending = profile?.pending_email ?? null;
+
+  const schema = z.object({
+    new_email: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .email(t('auth.security.emailInvalid'))
+      .max(254)
+      .refine((v) => v !== current.toLowerCase(), t('auth.security.emailSame')),
+    current_password: z.string().min(1, t('auth.validation.required')),
+  });
+  type Values = z.infer<typeof schema>;
+  const form = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: { new_email: '', current_password: '' },
+  });
+  const { errors, isSubmitting } = form.formState;
+
+  const onSubmit = form.handleSubmit(async (values) => {
+    setFormError(null);
+    setSent(null);
+    try {
+      const result = await authApi.requestEmailChange(values);
+      form.reset();
+      setSent(result.pending_email);
+      await reloadProfile();
+    } catch (error) {
+      setFormError(applyApiError(form, error, t));
+    }
+  });
+
+  const cancel = useMutation({
+    mutationFn: () => authApi.cancelEmailChange(),
+    onSuccess: async () => {
+      setSent(null);
+      await reloadProfile();
+    },
+  });
+
+  return (
+    <section className="rounded-lg border border-border bg-card p-6">
+      <h2 className="text-base font-semibold text-foreground">{t('auth.security.emailTitle')}</h2>
+      <p className="mt-1 mb-4 text-sm text-muted-foreground">{t('auth.security.emailHelp')}</p>
+      <p className="mb-4 text-sm">
+        <span className="text-muted-foreground">{t('auth.security.emailCurrent')} : </span>
+        <span className="font-medium text-foreground">{current}</span>
+      </p>
+      {pending ? (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-border bg-muted/40 p-3">
+          <p className="min-w-0 flex-1 text-sm text-foreground">
+            {t('auth.security.emailPending', { email: pending })}
+          </p>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={cancel.isPending}
+            onClick={() => cancel.mutate()}
+          >
+            {t('auth.security.emailCancel')}
+          </Button>
+        </div>
+      ) : null}
+      <form onSubmit={onSubmit} noValidate className="max-w-sm space-y-4">
+        <TextField
+          label={t('auth.security.emailNew')}
+          type="email"
+          autoComplete="email"
+          error={errors.new_email?.message}
+          {...form.register('new_email')}
+        />
+        <PasswordField
+          label={t('auth.security.current')}
+          autoComplete="current-password"
+          error={errors.current_password?.message}
+          {...form.register('current_password')}
+        />
+        {formError ? <FormAlert>{formError}</FormAlert> : null}
+        {cancel.isError ? <FormAlert>{authErrorMessage(cancel.error, t)}</FormAlert> : null}
+        {sent ? <Notice>{t('auth.security.emailSent', { email: sent })}</Notice> : null}
+        <Button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? t('auth.common.saving') : t('auth.security.emailSubmit')}
+        </Button>
+      </form>
+    </section>
   );
 }
 
@@ -139,10 +235,10 @@ function SessionsCard() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const currentId = useAuthStore((s) => s.sessionId);
-  const sessions = useQuery({ queryKey: SESSIONS_KEY, queryFn: authApi.sessions });
+  const sessions = useQuery({ queryKey: SESSIONS_KEY, queryFn: () => authApi.sessions() });
 
   const revoke = useMutation({
-    mutationFn: authApi.revokeSession,
+    mutationFn: (id: string) => authApi.revokeSession(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: SESSIONS_KEY }),
   });
   const everywhere = useMutation({ mutationFn: () => signOut({ everywhere: true }) });
@@ -165,9 +261,9 @@ function SessionsCard() {
       </div>
 
       {sessions.isPending ? (
-        <p role="status" className="text-sm text-muted-foreground">
+        <output className="block text-sm text-muted-foreground">
           {t('auth.security.loading')}
-        </p>
+        </output>
       ) : sessions.isError ? (
         <FormAlert>
           {authErrorMessage(sessions.error, t)}{' '}

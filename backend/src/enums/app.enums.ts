@@ -81,6 +81,7 @@ export enum UserTokenPurpose {
   VERIFY_EMAIL = 'verify_email',
   RESET_PASSWORD = 'reset_password',
   INVITATION = 'invitation',
+  EMAIL_CHANGE = 'email_change',
 }
 
 /** Colonne VARCHAR + CHECK (pas un type ENUM PostgreSQL) */

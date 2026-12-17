@@ -1,5 +1,15 @@
 import { useNavigate } from '@tanstack/react-router';
-import { Keyboard, LogOut, Monitor, Moon, Shield, Sun, UserRound, Settings2 } from 'lucide-react';
+import {
+  Activity,
+  Keyboard,
+  LogOut,
+  Monitor,
+  Moon,
+  Shield,
+  Sun,
+  UserRound,
+  Settings2,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { mediaUrl } from '@/api/media-url';
 import { isRole } from '@/api/permissions';
@@ -20,6 +30,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { signOut, useAuthStore } from '@/features/auth';
+import { env } from '@/config/env';
 import { initials } from '@/lib/initials';
 import type { Theme } from '@/theme/theme-context';
 import { useTheme } from '@/theme/use-theme';
@@ -87,6 +98,14 @@ export function UserMenu() {
             <Settings2 />
             {t('shell.shortcutSettings')}
           </DropdownMenuItem>
+          {env.statusPageUrl ? (
+            <DropdownMenuItem asChild>
+              <a href={env.statusPageUrl} target="_blank" rel="noopener noreferrer">
+                <Activity />
+                {t('status.link')}
+              </a>
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
               <Monitor />

@@ -82,6 +82,7 @@ function PaletteBody() {
   const openShortcutsHelp = useShellUi((s) => s.setShortcutsHelpOpen);
   const openQuickActions = useShellUi((s) => s.setQuickActionsOpen);
   const role = useAuthStore((s) => s.profile?.role);
+  const platformAdmin = useAuthStore((s) => s.profile?.is_platform_admin === true);
   const { setTheme } = useTheme();
   const { data: shortcuts } = useShortcuts();
   const [query, setQuery] = useState('');
@@ -112,7 +113,7 @@ function PaletteBody() {
   // Pendant une recherche, le filtre local de cmdk est coupé : on filtre nous-mêmes les pages.
   const needle = fold(query.trim());
   const matches = (label: string) => !searching || fold(label).includes(needle);
-  const sections = navigationFor(role)
+  const sections = navigationFor(role, platformAdmin)
     .map((section) => ({
       ...section,
       items: section.items.filter((item) => matches(t(`nav.items.${item.label}` as const))),

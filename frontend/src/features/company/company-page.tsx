@@ -18,6 +18,8 @@ import { useCan } from '@/features/auth';
 import { ImageUpload } from '@/features/files';
 import { formatBytes, formatNumber, formatPercent } from '@/lib/format';
 import { initials } from '@/lib/initials';
+import { loadWorkspace } from '@/features/workspace';
+import { BrandColorBlock } from './brand-color-block';
 import {
   useCompany,
   useCompanySettings,
@@ -54,7 +56,17 @@ export function CompanyPage() {
                 currentPath={company.data.logo_url}
                 fallback={initials(company.data.name)}
                 disabled={!canEdit}
-                onChanged={() => company.refetch()}
+                onChanged={() => {
+                  void company.refetch();
+                  void loadWorkspace();
+                }}
+              />
+            </Section>
+            <Section title={t('company.brand.title')} description={t('company.brand.hint')}>
+              <BrandColorBlock
+                key={company.data.brand_color ?? 'default'}
+                value={company.data.brand_color}
+                disabled={!canEdit}
               />
             </Section>
             <Section title={t('company.cover')} description={t('company.coverHint')}>

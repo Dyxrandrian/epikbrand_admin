@@ -7,7 +7,11 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
-const money = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'MGA', maximumFractionDigits: 0 });
+const money = new Intl.NumberFormat('fr-FR', {
+  style: 'currency',
+  currency: 'MGA',
+  maximumFractionDigits: 0,
+});
 
 const rows = [
   { client: 'Agence Soleil', amount: 1250000, tone: 'success', label: 'paid' },
@@ -16,8 +20,14 @@ const rows = [
 ] as const;
 
 const swatches = [
-  'bg-background', 'bg-card', 'bg-primary', 'bg-brand-green', 'bg-brand-gold',
-  'bg-success-dot', 'bg-warning-dot', 'bg-danger-dot',
+  'bg-background',
+  'bg-card',
+  'bg-primary',
+  'bg-brand-green',
+  'bg-brand-gold',
+  'bg-success-dot',
+  'bg-warning-dot',
+  'bg-danger-dot',
 ];
 
 function Section({ title, children }: { title: string; children: ReactNode }) {

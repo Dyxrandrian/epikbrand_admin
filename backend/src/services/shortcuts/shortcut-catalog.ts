@@ -34,7 +34,7 @@ export const SHORTCUT_ACTIONS: readonly ShortcutAction[] = [
 ];
 
 const MODIFIERS = ['mod', 'ctrl', 'alt', 'shift'];
-const KEY = /^(?:[a-z0-9]|f(?:[1-9]|1[0-2])|enter|escape|space|tab|backspace|arrow(?:up|down|left|right)|[\/?,.;'=\-\[\]\\`])$/;
+const KEY = /^(?:[a-z0-9]|f(?:[1-9]|1[0-2])|enter|escape|space|tab|backspace|arrow(?:up|down|left|right)|[/?,.;'=\-[\]\\`])$/;
 
 /** « Shift+Mod+K » devient « mod+shift+k » ; null si invalide (une séquence compte deux touches au plus). */
 export function normalizeKeys(raw: string): string | null {

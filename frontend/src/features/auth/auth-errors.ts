@@ -14,6 +14,10 @@ export function authErrorMessage(error: unknown, t: TFunction): string {
       return t('auth.errors.accountDisabled');
     case 'EMAIL_NOT_VERIFIED':
       return t('auth.errors.emailNotVerified');
+    case 'COMPANY_SUSPENDED':
+      return t('auth.errors.companySuspended');
+    case 'REGISTRATION_CLOSED':
+      return t('auth.errors.registrationClosed');
     case 'INVALID_TOKEN':
     case 'TOKEN_EXPIRED':
       return t('auth.errors.invalidToken');

@@ -5,9 +5,11 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from '../entities/user.entity.js';
 import { NotAuthenticatedException } from '../exceptions/app.exception.js';
+import { ErrorCode } from '../exceptions/error-codes.js';
 import { AccessTokenService } from './access-token.service.js';
 import type { AuthenticatedRequest } from './authenticated-user.js';
 import { IS_PUBLIC_KEY } from './public.decorator.js';
+import { workspaceFrom } from './workspace.js';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -43,11 +45,30 @@ export class JwtAuthGuard implements CanActivate {
         role: true,
         isActive: true,
         isVerified: true,
+        isPlatformAdmin: true,
+        company: { id: true, status: true, slug: true },
       },
+      relations: { company: true },
     });
 
     if (!user || !user.isActive || !user.isVerified) {
       throw new NotAuthenticatedException('Compte indisponible.');
+    }
+    // Suspension effective immédiatement ; le super-admin garde l'accès à sa console.
+    if (user.company?.status === 'suspended' && !user.isPlatformAdmin) {
+      throw new NotAuthenticatedException(
+        "L'accès de votre entreprise est suspendu.",
+        ErrorCode.COMPANY_SUSPENDED,
+      );
+    }
+
+    // Un jeton n'est accepté que depuis l'espace de son entreprise (ou le domaine principal).
+    const workspace = workspaceFrom(request.headers);
+    if (workspace && user.company?.slug !== workspace) {
+      throw new NotAuthenticatedException(
+        'Cette session appartient à un autre espace.',
+        ErrorCode.WORKSPACE_MISMATCH,
+      );
     }
 
     request.user = {
@@ -56,6 +77,7 @@ export class JwtAuthGuard implements CanActivate {
       role: user.role,
       name: user.name,
       email: user.email,
+      isPlatformAdmin: user.isPlatformAdmin,
     };
     return true;
   }

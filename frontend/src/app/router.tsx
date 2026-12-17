@@ -9,78 +9,48 @@ import {
   redirect,
 } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { BrandMark } from '@/features/workspace';
+import { RouteError } from '@/components/route-error';
+import { LoadingState } from '@/components/states/loading-state';
 import { AuthLayout } from '@/features/auth/components/auth-layout';
 import { canCurrentUser, isAuthenticated } from '@/features/auth/auth-store';
 import { ForgotPasswordPage } from '@/features/auth/pages/forgot-password-page';
 import { LoginPage } from '@/features/auth/pages/login-page';
 import { RegisterPage } from '@/features/auth/pages/register-page';
-import { SecurityPage } from '@/features/auth/pages/security-page';
 import { TokenPasswordPage } from '@/features/auth/pages/token-password-page';
 import { VerifyEmailPage } from '@/features/auth/pages/verify-email-page';
+import { ConfirmEmailChangePage } from '@/features/auth/pages/confirm-email-change-page';
 import { safeRedirect } from '@/features/auth/safe-redirect';
 import { SessionEffects } from '@/features/auth/session-gate';
 import { AppShell } from './shell/app-shell';
 import { findNavItem, type NavLabel } from './shell/navigation';
-import { ModulePlaceholder, ShellNotFound } from './shell/pages';
-import {
-  ArticleCreatePage,
-  ArticleEditPage,
-  ArticlePage,
-  ArticlesPage,
-  validateArticlesSearch,
-  validateNewArticleSearch,
-} from '@/features/articles';
-import { ClientPage, ClientsPage, validateClientsSearch } from '@/features/clients';
+import { ShellNotFound } from './shell/pages';
+import { validateArticlesSearch, validateNewArticleSearch } from '@/features/articles';
+import { validateClientsSearch } from '@/features/clients';
 import {
   BOARD_OPERATION,
-  DashboardsPage,
-  HomeDashboardPage,
   TAB_BOARDS,
   validateDashboardSearch,
   type TabBoard,
 } from '@/features/dashboards';
-import { ShortcutsSettingsPage } from '@/features/shortcuts';
-import { ImportsPage } from '@/features/imports';
-import { CompanyPage } from '@/features/company';
-import { FilesPage, validateFilesSearch } from '@/features/files';
-import { TasksPage, validateTasksSearch } from '@/features/tasks';
-import { NotificationsPage, validateNotificationsSearch } from '@/features/notifications';
-import {
-  InvoiceCreatePage,
-  InvoiceEditPage,
-  InvoicePage,
-  InvoicesPage,
-  validateInvoicesSearch,
-  validateNewInvoiceSearch,
-} from '@/features/invoices';
-import {
-  ExpenseCreatePage,
-  ExpenseEditPage,
-  ExpensePage,
-  ExpensesPage,
-  validateExpensesSearch,
-  validateNewExpenseSearch,
-} from '@/features/expenses';
-import {
-  MyPayslipPage,
-  MyPayslipsPage,
-  PayrollPage,
-  SalaryPage,
-  validatePayrollSearch,
-} from '@/features/payroll';
-import { LeavePage, LeaveRequestPage, validateLeaveSearch } from '@/features/leave';
-import { TrainingPage, TrainingsPage, validateTrainingsSearch } from '@/features/trainings';
-import {
-  ProjectPage,
-  ProjectsPage,
-  validateProjectSearch,
-  validateProjectsSearch,
-} from '@/features/projects';
-import { ConfigListsPage, validateConfigListsSearch } from '@/features/config-lists';
-import { ProfilePage } from '@/features/profile';
-import { DirectoryPage, UsersPage, validateUsersSearch } from '@/features/users';
 
-const NOTICES = ['reset', 'invited', 'verified'] as const;
+import { validateAuditSearch } from '@/features/admin';
+import { validateCompaniesSearch } from '@/features/platform';
+
+import { validateFilesSearch } from '@/features/files';
+import { validateTasksSearch } from '@/features/tasks';
+import { validateNotificationsSearch } from '@/features/notifications';
+import { validateInvoicesSearch, validateNewInvoiceSearch } from '@/features/invoices';
+import { validateExpensesSearch, validateNewExpenseSearch } from '@/features/expenses';
+import { validatePayrollSearch } from '@/features/payroll';
+import { validateLeaveSearch } from '@/features/leave';
+import { validateTrainingsSearch } from '@/features/trainings';
+import { validateProjectSearch, validateProjectsSearch } from '@/features/projects';
+import { validateConfigListsSearch } from '@/features/config-lists';
+
+import { validateUsersSearch } from '@/features/users';
+
+const NOTICES = ['reset', 'invited', 'verified', 'emailChanged'] as const;
 
 /* Clés facultatives : un lien vers ces pages n'a pas à fournir de paramètres de recherche. */
 interface LoginSearch {
@@ -97,14 +67,14 @@ const tokenSearch = (s: Record<string, unknown>): TokenSearch => ({
 function NotFound() {
   const { t } = useTranslation();
   return (
-    <div className="grid min-h-dvh place-items-center bg-background text-center">
-      <div className="space-y-3">
-        <h1 className="text-2xl font-semibold text-foreground">{t('auth.session.notFound')}</h1>
-        <Link to="/" className="text-primary hover:underline">
-          {t('auth.session.home')}
-        </Link>
-      </div>
-    </div>
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background p-6 text-center">
+      <BrandMark className="h-10 w-auto" />
+      <h1 className="text-xl font-semibold">{t('shell.notFoundTitle')}</h1>
+      <p className="max-w-md text-sm text-muted-foreground">{t('shell.notFound')}</p>
+      <Link to="/" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+        {t('shell.backHome')}
+      </Link>
+    </main>
   );
 }
 
@@ -117,6 +87,11 @@ const rootRoute = createRootRoute({
   ),
   notFoundComponent: NotFound,
 });
+const DashboardsPage = lazyRouteComponent(
+  () => import('@/features/dashboards/pages'),
+  'DashboardsPage',
+);
+
 /* ---------- Public ---------- */
 const authShell = createRoute({
   getParentRoute: () => rootRoute,
@@ -156,6 +131,14 @@ const verifyRoute = createRoute({
   validateSearch: tokenSearch,
   component: function Verify() {
     return <VerifyEmailPage token={verifyRoute.useSearch().token} />;
+  },
+});
+const confirmEmailChangeRoute = createRoute({
+  getParentRoute: () => authShell,
+  path: '/confirm-email-change',
+  validateSearch: tokenSearch,
+  component: function ConfirmEmailChange() {
+    return <ConfirmEmailChangePage token={confirmEmailChangeRoute.useSearch().token} />;
   },
 });
 const resetRoute = createRoute({
@@ -219,7 +202,7 @@ const homeRoute = createRoute({
   path: '/',
   staticData: { crumb: 'home' },
   validateSearch: validateDashboardSearch,
-  component: HomeDashboardPage,
+  component: lazyRouteComponent(() => import('@/features/dashboards/pages'), 'HomeDashboardPage'),
 });
 /** Premier tableau ouvert au rôle courant (l'ordre des onglets fait foi). */
 const firstBoard = (): TabBoard | undefined =>
@@ -253,29 +236,38 @@ const profileRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/account/profile',
   staticData: { crumb: 'profile' },
-  component: ProfilePage,
+  component: lazyRouteComponent(() => import('@/features/profile/pages'), 'ProfilePage'),
 });
 const shortcutSettingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/account/shortcuts',
   staticData: { crumb: 'shortcutSettings' },
-  component: ShortcutsSettingsPage,
+  component: lazyRouteComponent(
+    () => import('@/features/shortcuts/pages'),
+    'ShortcutsSettingsPage',
+  ),
 });
 const securityRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/account/security',
   staticData: { crumb: 'security' },
-  component: SecurityPage,
+  component: lazyRouteComponent(
+    () => import('@/features/auth/pages/security-page'),
+    'SecurityPage',
+  ),
 });
 
-/* Modules à venir : une page d'attente par entrée du menu, remplacée étape par étape (F6 à F20). */
+/* Modules de l'application. */
 const notificationsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/notifications',
   staticData: { crumb: 'notifications' },
   validateSearch: validateNotificationsSearch,
   beforeLoad: guard('notifications'),
-  component: NotificationsPage,
+  component: lazyRouteComponent(
+    () => import('@/features/notifications/pages'),
+    'NotificationsPage',
+  ),
 });
 const tasksRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -283,7 +275,7 @@ const tasksRoute = createRoute({
   staticData: { crumb: 'tasks' },
   validateSearch: validateTasksSearch,
   beforeLoad: guard('tasks'),
-  component: TasksPage,
+  component: lazyRouteComponent(() => import('@/features/tasks/pages'), 'TasksPage'),
 });
 /** Lien d'une notification ou d'un e-mail (`/tasks/<id>`) : la tâche s'ouvre dans le panneau. */
 const taskRoute = createRoute({
@@ -300,7 +292,7 @@ const projectsRoute = createRoute({
   staticData: { crumb: 'projects' },
   validateSearch: validateProjectsSearch,
   beforeLoad: guard('projects'),
-  component: ProjectsPage,
+  component: lazyRouteComponent(() => import('@/features/projects/pages'), 'ProjectsPage'),
 });
 const projectRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -308,7 +300,7 @@ const projectRoute = createRoute({
   staticData: { crumb: 'projects' },
   validateSearch: validateProjectSearch,
   beforeLoad: guard('projects'),
-  component: ProjectPage,
+  component: lazyRouteComponent(() => import('@/features/projects/pages'), 'ProjectPage'),
 });
 const clientsRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -316,7 +308,7 @@ const clientsRoute = createRoute({
   staticData: { crumb: 'clients' },
   validateSearch: validateClientsSearch,
   beforeLoad: guard('clients'),
-  component: ClientsPage,
+  component: lazyRouteComponent(() => import('@/features/clients/pages'), 'ClientsPage'),
 });
 const filesRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -324,14 +316,14 @@ const filesRoute = createRoute({
   staticData: { crumb: 'files' },
   validateSearch: validateFilesSearch,
   beforeLoad: guard('files'),
-  component: FilesPage,
+  component: lazyRouteComponent(() => import('@/features/files/pages'), 'FilesPage'),
 });
 const clientRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/clients/$clientId',
   staticData: { crumb: 'clients' },
   beforeLoad: guard('clients'),
-  component: ClientPage,
+  component: lazyRouteComponent(() => import('@/features/clients/pages'), 'ClientPage'),
 });
 const invoicesRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -339,7 +331,7 @@ const invoicesRoute = createRoute({
   staticData: { crumb: 'invoices' },
   beforeLoad: guard('invoices'),
   validateSearch: validateInvoicesSearch,
-  component: InvoicesPage,
+  component: lazyRouteComponent(() => import('@/features/invoices/pages'), 'InvoicesPage'),
 });
 const newInvoiceRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -347,21 +339,21 @@ const newInvoiceRoute = createRoute({
   staticData: { crumb: 'invoices' },
   beforeLoad: guard('invoices'),
   validateSearch: validateNewInvoiceSearch,
-  component: InvoiceCreatePage,
+  component: lazyRouteComponent(() => import('@/features/invoices/pages'), 'InvoiceCreatePage'),
 });
 const invoiceRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/invoices/$invoiceId',
   staticData: { crumb: 'invoices' },
   beforeLoad: guard('invoices'),
-  component: InvoicePage,
+  component: lazyRouteComponent(() => import('@/features/invoices/pages'), 'InvoicePage'),
 });
 const invoiceEditRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/invoices/$invoiceId/edit',
   staticData: { crumb: 'invoices' },
   beforeLoad: guard('invoices'),
-  component: InvoiceEditPage,
+  component: lazyRouteComponent(() => import('@/features/invoices/pages'), 'InvoiceEditPage'),
 });
 const expensesRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -369,7 +361,7 @@ const expensesRoute = createRoute({
   staticData: { crumb: 'expenses' },
   beforeLoad: guard('expenses'),
   validateSearch: validateExpensesSearch,
-  component: ExpensesPage,
+  component: lazyRouteComponent(() => import('@/features/expenses/pages'), 'ExpensesPage'),
 });
 const newExpenseRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -377,21 +369,21 @@ const newExpenseRoute = createRoute({
   staticData: { crumb: 'expenses' },
   beforeLoad: guard('expenses'),
   validateSearch: validateNewExpenseSearch,
-  component: ExpenseCreatePage,
+  component: lazyRouteComponent(() => import('@/features/expenses/pages'), 'ExpenseCreatePage'),
 });
 const expenseRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/expenses/$expenseId',
   staticData: { crumb: 'expenses' },
   beforeLoad: guard('expenses'),
-  component: ExpensePage,
+  component: lazyRouteComponent(() => import('@/features/expenses/pages'), 'ExpensePage'),
 });
 const expenseEditRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/expenses/$expenseId/edit',
   staticData: { crumb: 'expenses' },
   beforeLoad: guard('expenses'),
-  component: ExpenseEditPage,
+  component: lazyRouteComponent(() => import('@/features/expenses/pages'), 'ExpenseEditPage'),
 });
 const leaveRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -399,14 +391,14 @@ const leaveRoute = createRoute({
   staticData: { crumb: 'leave' },
   beforeLoad: guard('leave'),
   validateSearch: validateLeaveSearch,
-  component: LeavePage,
+  component: lazyRouteComponent(() => import('@/features/leave/pages'), 'LeavePage'),
 });
 const leaveRequestRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/leave/$requestId',
   staticData: { crumb: 'leave' },
   beforeLoad: guard('leave'),
-  component: LeaveRequestPage,
+  component: lazyRouteComponent(() => import('@/features/leave/pages'), 'LeaveRequestPage'),
 });
 const trainingsRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -414,14 +406,14 @@ const trainingsRoute = createRoute({
   staticData: { crumb: 'trainings' },
   beforeLoad: guard('trainings'),
   validateSearch: validateTrainingsSearch,
-  component: TrainingsPage,
+  component: lazyRouteComponent(() => import('@/features/trainings/pages'), 'TrainingsPage'),
 });
 const trainingRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/trainings/$requestId',
   staticData: { crumb: 'trainings' },
   beforeLoad: guard('trainings'),
-  component: TrainingPage,
+  component: lazyRouteComponent(() => import('@/features/trainings/pages'), 'TrainingPage'),
 });
 /* Les notifications du serveur pointent vers les chemins de l'API (/leave-requests/<id>…). */
 const leaveRequestsAlias = createRoute({
@@ -458,28 +450,28 @@ const payrollRoute = createRoute({
   staticData: { crumb: 'payroll' },
   beforeLoad: guard('payroll'),
   validateSearch: validatePayrollSearch,
-  component: PayrollPage,
+  component: lazyRouteComponent(() => import('@/features/payroll/pages'), 'PayrollPage'),
 });
 const salaryRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/payroll/$salaryId',
   staticData: { crumb: 'payroll' },
   beforeLoad: guard('payroll'),
-  component: SalaryPage,
+  component: lazyRouteComponent(() => import('@/features/payroll/pages'), 'SalaryPage'),
 });
 const myPayslipsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/my-payslips',
   staticData: { crumb: 'myPayslips' },
   beforeLoad: guard('myPayslips'),
-  component: MyPayslipsPage,
+  component: lazyRouteComponent(() => import('@/features/payroll/pages'), 'MyPayslipsPage'),
 });
 const myPayslipRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/my-payslips/$salaryId',
   staticData: { crumb: 'myPayslips' },
   beforeLoad: guard('myPayslips'),
-  component: MyPayslipPage,
+  component: lazyRouteComponent(() => import('@/features/payroll/pages'), 'MyPayslipPage'),
 });
 const usersRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -487,7 +479,7 @@ const usersRoute = createRoute({
   staticData: { crumb: 'users' },
   validateSearch: validateUsersSearch,
   beforeLoad: guard('users'),
-  component: UsersPage,
+  component: lazyRouteComponent(() => import('@/features/users/pages'), 'UsersPage'),
 });
 /* L'organigramme est ouvert à tous les rôles (GET /users/directory). */
 const directoryRoute = createRoute({
@@ -495,7 +487,7 @@ const directoryRoute = createRoute({
   path: '/users/directory',
   staticData: { crumb: 'orgChart' },
   beforeLoad: guard('users'),
-  component: DirectoryPage,
+  component: lazyRouteComponent(() => import('@/features/users/pages'), 'DirectoryPage'),
 });
 const configListsRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -503,7 +495,7 @@ const configListsRoute = createRoute({
   staticData: { crumb: 'configLists' },
   validateSearch: validateConfigListsSearch,
   beforeLoad: guard('configLists'),
-  component: ConfigListsPage,
+  component: lazyRouteComponent(() => import('@/features/config-lists/pages'), 'ConfigListsPage'),
 });
 const articlesRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -511,7 +503,7 @@ const articlesRoute = createRoute({
   staticData: { crumb: 'articles' },
   beforeLoad: guard('articles'),
   validateSearch: validateArticlesSearch,
-  component: ArticlesPage,
+  component: lazyRouteComponent(() => import('@/features/articles/pages'), 'ArticlesPage'),
 });
 const newArticleRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -519,49 +511,58 @@ const newArticleRoute = createRoute({
   staticData: { crumb: 'articles' },
   beforeLoad: guard('articles'),
   validateSearch: validateNewArticleSearch,
-  component: ArticleCreatePage,
+  component: lazyRouteComponent(() => import('@/features/articles/pages'), 'ArticleCreatePage'),
 });
 const articleRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/articles/$articleId',
   staticData: { crumb: 'articles' },
   beforeLoad: guard('articles'),
-  component: ArticlePage,
+  component: lazyRouteComponent(() => import('@/features/articles/pages'), 'ArticlePage'),
 });
 const articleEditRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/articles/$articleId/edit',
   staticData: { crumb: 'articles' },
   beforeLoad: guard('articles'),
-  component: ArticleEditPage,
+  component: lazyRouteComponent(() => import('@/features/articles/pages'), 'ArticleEditPage'),
 });
 const companyRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/company',
   staticData: { crumb: 'company' },
   beforeLoad: guard('company'),
-  component: CompanyPage,
+  component: lazyRouteComponent(() => import('@/features/company/pages'), 'CompanyPage'),
 });
 const importsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/imports',
   staticData: { crumb: 'imports' },
   beforeLoad: guard('imports'),
-  component: ImportsPage,
+  component: lazyRouteComponent(() => import('@/features/imports/pages'), 'ImportsPage'),
 });
 const jobsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/admin/jobs',
   staticData: { crumb: 'jobs' },
   beforeLoad: guard('jobs'),
-  component: ModulePlaceholder,
+  component: lazyRouteComponent(() => import('@/features/admin/pages'), 'JobsPage'),
+});
+const platformCompaniesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/platform/companies',
+  staticData: { crumb: 'platformCompanies' },
+  validateSearch: validateCompaniesSearch,
+  beforeLoad: guard('platformCompanies'),
+  component: lazyRouteComponent(() => import('@/features/platform/pages'), 'CompaniesPage'),
 });
 const auditRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/audit',
   staticData: { crumb: 'audit' },
+  validateSearch: validateAuditSearch,
   beforeLoad: guard('audit'),
-  component: ModulePlaceholder,
+  component: lazyRouteComponent(() => import('@/features/admin/pages'), 'AuditPage'),
 });
 
 const routeTree = rootRoute.addChildren([
@@ -570,6 +571,7 @@ const routeTree = rootRoute.addChildren([
     registerRoute,
     forgotRoute,
     verifyRoute,
+    confirmEmailChangeRoute,
     resetRoute,
     invitationRoute,
   ]),
@@ -622,6 +624,7 @@ const routeTree = rootRoute.addChildren([
     companyRoute,
     configListsRoute,
     importsRoute,
+    platformCompaniesRoute,
     jobsRoute,
     auditRoute,
     bricksCheckRoute,
@@ -629,7 +632,21 @@ const routeTree = rootRoute.addChildren([
   apiCheckRoute,
 ]);
 
-export const router = createRouter({ routeTree, defaultPreload: 'intent' });
+/** Page en cours de chargement (morceau téléchargé à la demande) : squelette après 1 s seulement. */
+function RoutePending() {
+  return (
+    <div className="p-6">
+      <LoadingState rows={6} />
+    </div>
+  );
+}
+
+export const router = createRouter({
+  routeTree,
+  defaultPreload: 'intent',
+  defaultPendingComponent: RoutePending,
+  defaultErrorComponent: RouteError,
+});
 
 declare module '@tanstack/react-router' {
   interface Register {

@@ -86,7 +86,7 @@ export class ArticleVersionService {
           changes: {
             before: diff?.before ?? {},
             after: {
-              ...(diff?.after ?? {}),
+              ...diff?.after,
               content_changed: true,
               restored_version: version,
               dropped_images: prepared.droppedImages,

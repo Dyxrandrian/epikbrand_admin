@@ -11,6 +11,13 @@ import {
 import { trim, trimToNull } from '../transforms.js';
 
 export class UpdateCompanyDto {
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() || null : value,
+  )
+  @Matches(/^#[0-9a-f]{6}$/, { message: 'La couleur doit être au format #rrggbb.' })
+  brand_color?: string | null;
+
   @ValidateIf((o: UpdateCompanyDto) => o.name !== undefined)
   @Transform(trim)
   @IsString({ message: "Le nom de l'entreprise doit être un texte." })

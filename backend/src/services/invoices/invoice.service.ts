@@ -42,7 +42,7 @@ import {
 import type { ItemRow } from './invoice-rules.js';
 
 const { DRAFT, SENT, OVERDUE, PAID, CANCELLED } = InvoicePaymentStatus;
-const { QUOTE, INVOICE, CREDIT_NOTE } = InvoiceDocumentType;
+const { INVOICE, CREDIT_NOTE } = InvoiceDocumentType;
 
 /** Champs qui ne se modifient plus une fois le document émis. */
 const FROZEN_AFTER_ISSUE = [
@@ -246,7 +246,7 @@ export class InvoiceService {
             userId: user.id,
             changes: {
               before: diff?.before ?? {},
-              after: { ...(diff?.after ?? {}), ...(rows ? { items_replaced: rows.length } : {}) },
+              after: { ...diff?.after, ...(rows ? { items_replaced: rows.length } : {}) },
             },
           },
           manager,

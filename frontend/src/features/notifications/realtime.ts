@@ -2,6 +2,7 @@ import { fetchEventSource } from '@microsoft/fetch-event-source';
 import { z } from 'zod';
 import { getAccessToken, notifySessionExpired, refreshSession } from '@/api/auth-bridge';
 import { env } from '@/config/env';
+import { workspaceHeaders } from '@/config/workspace';
 import { NOTIFICATION_TYPES, type AppNotification } from './notifications-api';
 
 /**
@@ -127,7 +128,11 @@ async function connectOnce(
     await fetchEventSource(`${env.apiUrl}/notifications/stream`, {
       signal,
       credentials: 'omit',
-      headers: { Authorization: `Bearer ${token}`, Accept: 'text/event-stream' },
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'text/event-stream',
+        ...workspaceHeaders(),
+      },
       // L'onglet meneur garde le flux même en arrière-plan : les autres comptent sur lui.
       openWhenHidden: true,
       onopen: async (response) => {

@@ -8,6 +8,7 @@ import {
 } from '../exceptions/app.exception.js';
 import type { AuthenticatedRequest } from './authenticated-user.js';
 import { IS_PUBLIC_KEY } from './public.decorator.js';
+import { PLATFORM_ADMIN_KEY } from './platform-admin.decorator.js';
 import { ROLES_KEY } from './roles.decorator.js';
 
 @Injectable()
@@ -18,6 +19,13 @@ export class RolesGuard implements CanActivate {
     const targets = [context.getHandler(), context.getClass()];
 
     if (this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, targets)) {
+      return true;
+    }
+
+    if (this.reflector.getAllAndOverride<boolean>(PLATFORM_ADMIN_KEY, targets)) {
+      const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+      if (!request.user) throw new NotAuthenticatedException();
+      if (!request.user.isPlatformAdmin) throw new AccessDeniedException();
       return true;
     }
 

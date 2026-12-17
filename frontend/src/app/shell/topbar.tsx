@@ -20,13 +20,15 @@ function SearchButton() {
       variant="outline"
       size="sm"
       className="w-9 justify-start px-0 text-muted-foreground sm:w-56 sm:px-2.5"
-      aria-label={t('shell.search')}
       onClick={() => setPaletteOpen(true)}
     >
       <Search className="mx-auto sm:mx-0" />
-      <span className="hidden flex-1 text-left sm:inline">{t('shell.search')}</span>
+      <span className="sr-only sm:not-sr-only sm:flex-1 sm:text-left">{t('shell.search')}</span>
       {keys ? (
-        <kbd className="hidden rounded border border-border bg-muted px-1.5 font-sans text-[0.7rem] sm:inline">
+        <kbd
+          aria-hidden="true"
+          className="hidden rounded border border-border bg-muted px-1.5 font-sans text-[0.7rem] sm:inline"
+        >
           {displayKeys(keys)
             .map((press) => press.join(''))
             .join(' ')}

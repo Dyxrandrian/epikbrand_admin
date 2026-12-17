@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Page } from '@/components/page';
 import { FavoriteButton, useFavoriteDashboards } from '@/features/shortcuts';
 import { useAuthStore, useCan } from '@/features/auth';
+import { OnboardingChecklist } from '@/features/onboarding';
 import { CrmBoardView } from './crm-board';
 import { DashboardFrame } from './dashboard-frame';
 import { BOARD_OPERATION, type Board, type TabBoard } from './dashboards-api';
@@ -100,6 +101,7 @@ export function HomeDashboardPage() {
       description={t('dashboards.home.hello', { name })}
       wide
     >
+      <OnboardingChecklist />
       <BoardBody
         board={board}
         search={search}

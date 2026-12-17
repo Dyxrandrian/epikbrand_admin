@@ -62,7 +62,7 @@ export class SmtpMailTransport extends MailTransport {
 
   constructor(config: ConfigService) {
     super();
-    this.from = config.get<string>('MAIL_FROM') ?? 'EpikBrand <no-reply@epikbrand.test>';
+    this.from = config.get<string>('MAIL_FROM') ?? 'Tupleo <no-reply@tupleo.test>';
     this.transporter = nodemailer.createTransport({
       host: config.getOrThrow<string>('SMTP_HOST'),
       port: Number(config.get('SMTP_PORT') ?? 2525),

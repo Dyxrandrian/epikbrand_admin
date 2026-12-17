@@ -44,7 +44,7 @@ export function FavoritesNav({
         <div className="mx-2 mb-1 border-t border-sidebar-border" />
       ) : (
         <div className="flex items-center justify-between px-2 pb-1">
-          <p className="text-xs font-medium text-sidebar-foreground/50">
+          <p className="text-xs font-medium text-sidebar-foreground/75">
             {t('shortcuts.favorites.title')}
           </p>
           <button
@@ -52,7 +52,7 @@ export function FavoritesNav({
             onClick={() => setManaging(true)}
             aria-label={t('shortcuts.favorites.manage')}
             title={t('shortcuts.favorites.manage')}
-            className="rounded p-0.5 text-sidebar-foreground/50 outline-none hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+            className="rounded p-0.5 text-sidebar-foreground/75 outline-none hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
           >
             <Settings2 className="size-3.5" aria-hidden />
           </button>

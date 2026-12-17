@@ -10,8 +10,23 @@ export class Company {
   @Column({ type: 'varchar', length: 100 })
   name: string;
 
+  /** Identifiant d'URL unique (futur sous-domaine <slug>.tupleo.app), choisi par le super-admin. */
+  @Column({ type: 'varchar', length: 40, unique: true })
+  slug: string;
+
+  /** Une entreprise suspendue ne peut plus se connecter (décision du super-admin). */
+  @Column({ type: 'varchar', length: 10, default: 'active' })
+  status: 'active' | 'suspended';
+
+  @Column({ name: 'suspended_at', type: 'timestamptz', nullable: true })
+  suspendedAt: Date | null;
+
   @Column({ name: 'logo_url', type: 'varchar', length: 255, nullable: true })
   logoUrl: string | null;
+
+  /** Couleur principale de l'espace (#rrggbb, minuscules) ; null = couleur Tupleo. */
+  @Column({ name: 'brand_color', type: 'varchar', length: 7, nullable: true })
+  brandColor: string | null;
 
   @Column({ name: 'cover_url', type: 'varchar', length: 255, nullable: true })
   coverUrl: string | null;

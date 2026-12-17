@@ -78,6 +78,8 @@ export default function ArticleEditor({
     {
       schema: withImages ? schemaWithImages : schemaWithoutImages,
       dictionary: fr,
+      // La zone de saisie elle-même porte le nom (lecteurs d'écran, R30).
+      domAttributes: { editor: { 'aria-label': label } },
       initialContent: content,
       resolveFileUrl: async (url) => {
         const id = PRIVATE_FILE.exec(url)?.[1];

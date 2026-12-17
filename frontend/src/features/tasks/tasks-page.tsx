@@ -1,4 +1,5 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { LoadingState } from '@/components/states/loading-state';
+import { lazy, Suspense, useCallback, useState, type ReactNode } from 'react';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import {
   CalendarDays,
@@ -24,7 +25,6 @@ import { ProjectPicker, UserPicker } from '@/components/pickers/pickers';
 import { EmptyState } from '@/components/states/empty-state';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/features/auth';
-import { TaskCalendarView } from './task-calendar';
 import { TaskDetailSheet } from './task-detail-sheet';
 import { TaskFormDialog } from './task-form-dialog';
 import { TaskKanbanBoard } from './task-kanban';
@@ -38,6 +38,11 @@ import {
   type TaskStatus,
 } from './tasks-api';
 import { TASK_VIEWS, type TaskView, type TasksSearch } from './tasks-search';
+
+/* Le calendrier (FullCalendar) n'est chargé qu'à l'ouverture de la vue Calendrier (R35). */
+const TaskCalendarView = lazy(() =>
+  import('./task-calendar').then((m) => ({ default: m.TaskCalendarView })),
+);
 
 const route = getRouteApi('/app/tasks');
 
@@ -289,10 +294,12 @@ export function TasksPage() {
             {projectFilter}
             {assigneeFilter}
           </FilterRow>
-          <TaskCalendarView
-            filters={{ project_id: search.project_id, assignee_id: search.assignee_id }}
-            onOpenTask={openTask}
-          />
+          <Suspense fallback={<LoadingState rows={6} />}>
+            <TaskCalendarView
+              filters={{ project_id: search.project_id, assignee_id: search.assignee_id }}
+              onOpenTask={openTask}
+            />
+          </Suspense>
         </>
       ) : null}
 

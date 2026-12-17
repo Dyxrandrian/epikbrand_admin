@@ -1,0 +1,72 @@
+{
+  "description": "Cas de calcul des factures, partagés par le serveur (invoice-calculator.spec.ts) et l'aperçu du frontend (invoice-math.test.ts) : les deux doivent donner exactement ces montants.",
+  "cases": [
+    {
+      "name": "une ligne, TVA 20 %",
+      "lines": [{ "quantity": 2, "unit_price": 150000, "vat_rate": 0.2, "discount_type": null, "discount_value": 0 }],
+      "discount": { "type": null, "value": 0 },
+      "expected": { "subtotal_ht": 300000, "discount": 0, "total_ht": 300000, "vat": [{ "rate": 0.2, "base": 300000, "vat": 60000 }], "total_vat": 60000, "total_ttc": 360000 }
+    },
+    {
+      "name": "quantité et prix décimaux, arrondi au centime",
+      "lines": [{ "quantity": 1.5, "unit_price": 33.33, "vat_rate": 0.2, "discount_type": null, "discount_value": 0 }],
+      "discount": { "type": null, "value": 0 },
+      "expected": { "subtotal_ht": 50, "discount": 0, "total_ht": 50, "vat": [{ "rate": 0.2, "base": 50, "vat": 10 }], "total_vat": 10, "total_ttc": 60 }
+    },
+    {
+      "name": "TVA arrondie à la moitié supérieure",
+      "lines": [{ "quantity": 1, "unit_price": 0.05, "vat_rate": 0.1, "discount_type": null, "discount_value": 0 }],
+      "discount": { "type": null, "value": 0 },
+      "expected": { "subtotal_ht": 0.05, "discount": 0, "total_ht": 0.05, "vat": [{ "rate": 0.1, "base": 0.05, "vat": 0.01 }], "total_vat": 0.01, "total_ttc": 0.06 }
+    },
+    {
+      "name": "remise de ligne en pourcentage",
+      "lines": [{ "quantity": 3, "unit_price": 99.99, "vat_rate": 0.2, "discount_type": "percent", "discount_value": 12.5 }],
+      "discount": { "type": null, "value": 0 },
+      "expected": { "subtotal_ht": 262.47, "discount": 0, "total_ht": 262.47, "vat": [{ "rate": 0.2, "base": 262.47, "vat": 52.49 }], "total_vat": 52.49, "total_ttc": 314.96 }
+    },
+    {
+      "name": "remise de ligne en montant",
+      "lines": [{ "quantity": 1, "unit_price": 100, "vat_rate": 0.2, "discount_type": "amount", "discount_value": 15.5 }],
+      "discount": { "type": null, "value": 0 },
+      "expected": { "subtotal_ht": 84.5, "discount": 0, "total_ht": 84.5, "vat": [{ "rate": 0.2, "base": 84.5, "vat": 16.9 }], "total_vat": 16.9, "total_ttc": 101.4 }
+    },
+    {
+      "name": "remise globale répartie au prorata de deux taux de TVA",
+      "lines": [
+        { "quantity": 1, "unit_price": 100, "vat_rate": 0.2, "discount_type": null, "discount_value": 0 },
+        { "quantity": 1, "unit_price": 50, "vat_rate": 0, "discount_type": null, "discount_value": 0 }
+      ],
+      "discount": { "type": "amount", "value": 15 },
+      "expected": { "subtotal_ht": 150, "discount": 15, "total_ht": 135, "vat": [{ "rate": 0, "base": 45, "vat": 0 }, { "rate": 0.2, "base": 90, "vat": 18 }], "total_vat": 18, "total_ttc": 153 }
+    },
+    {
+      "name": "remise globale indivisible : le centime restant va au plus grand reste",
+      "lines": [
+        { "quantity": 1, "unit_price": 1, "vat_rate": 0.2, "discount_type": null, "discount_value": 0 },
+        { "quantity": 1, "unit_price": 1, "vat_rate": 0.1, "discount_type": null, "discount_value": 0 },
+        { "quantity": 1, "unit_price": 1, "vat_rate": 0, "discount_type": null, "discount_value": 0 }
+      ],
+      "discount": { "type": "amount", "value": 0.01 },
+      "expected": { "subtotal_ht": 3, "discount": 0.01, "total_ht": 2.99, "vat": [{ "rate": 0, "base": 0.99, "vat": 0 }, { "rate": 0.1, "base": 1, "vat": 0.1 }, { "rate": 0.2, "base": 1, "vat": 0.2 }], "total_vat": 0.3, "total_ttc": 3.29 }
+    },
+    {
+      "name": "remise globale en pourcentage sur plusieurs lignes au même taux",
+      "lines": [
+        { "quantity": 4, "unit_price": 25000, "vat_rate": 0.2, "discount_type": null, "discount_value": 0 },
+        { "quantity": 1, "unit_price": 50000, "vat_rate": 0.2, "discount_type": "percent", "discount_value": 10 }
+      ],
+      "discount": { "type": "percent", "value": 5 },
+      "expected": { "subtotal_ht": 145000, "discount": 7250, "total_ht": 137750, "vat": [{ "rate": 0.2, "base": 137750, "vat": 27550 }], "total_vat": 27550, "total_ttc": 165300 }
+    },
+    {
+      "name": "remise totale : groupe de TVA vide écarté",
+      "lines": [
+        { "quantity": 1, "unit_price": 80, "vat_rate": 0.2, "discount_type": "percent", "discount_value": 100 },
+        { "quantity": 1, "unit_price": 20, "vat_rate": 0.1, "discount_type": null, "discount_value": 0 }
+      ],
+      "discount": { "type": null, "value": 0 },
+      "expected": { "subtotal_ht": 20, "discount": 0, "total_ht": 20, "vat": [{ "rate": 0.1, "base": 20, "vat": 2 }], "total_vat": 2, "total_ttc": 22 }
+    }
+  ]
+}

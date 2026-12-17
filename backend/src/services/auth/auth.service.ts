@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { seedCompanyDefaults } from '../../database/seeds/company-defaults.js';
@@ -35,6 +36,7 @@ import { AuditAction, AuditEntityType } from '../../enums/audit.enums.js';
 import { snapshot } from '../audit/audit-changes.js';
 import { USER_AUDIT_FIELDS } from '../audit/audit-fields.js';
 import { AuditService } from '../audit/audit.service.js';
+import { freeSlug } from '../platform/company-slug.js';
 
 @Injectable()
 export class AuthService {
@@ -48,10 +50,19 @@ export class AuthService {
     private readonly mail: MailService,
     private readonly userTokens: UserTokenService,
     private readonly audit: AuditService,
+    private readonly config: ConfigService,
   ) { }
 
   /** Crée l'entreprise, son premier admin et les données par défaut, en une transaction. */
   async registerCompany(dto: RegisterCompanyDto) {
+    // Les entreprises sont créées par le super-admin (console plateforme) ; l'inscription
+    // publique ne s'ouvre que si PUBLIC_REGISTRATION=true (développement, tests).
+    if (this.config.get<string>('PUBLIC_REGISTRATION') !== 'true') {
+      throw new AccessDeniedException(
+        "L'inscription est sur invitation : contactez l'équipe Tupleo pour ouvrir votre espace.",
+        ErrorCode.REGISTRATION_CLOSED,
+      );
+    }
     const existing = await this.users.findOne({
       where: { email: dto.email },
       select: { id: true },
@@ -70,7 +81,10 @@ export class AuthService {
     // renvoie aussi un 409 (via le filtre d'erreurs).
     const admin = await this.dataSource.transaction(async (manager) => {
       const company = await manager.save(
-        manager.create(Company, { name: dto.company_name }),
+        manager.create(Company, {
+          name: dto.company_name,
+          slug: await freeSlug(manager, dto.company_name),
+        }),
       );
 
       const user = await manager.save(
@@ -156,6 +170,17 @@ export class AuthService {
       throw this.invalidCredentials();
     }
 
+    const company = await this.dataSource.manager.findOne(Company, {
+      where: { id: user.companyId },
+      select: { id: true, status: true, slug: true },
+    });
+    // Sur le sous-domaine d'une entreprise, seuls ses membres se connectent. Même réponse qu'une
+    // adresse inconnue, sans compter d'échec : on ne révèle pas qu'un compte existe ailleurs.
+    if (meta.workspace && company?.slug !== meta.workspace) {
+      await this.passwords.burn(dto.password);
+      throw this.invalidCredentials();
+    }
+
     if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
       throw new AccountLockedException(this.minutesLeft(user.lockedUntil));
     }
@@ -178,6 +203,12 @@ export class AuthService {
       throw new AccessDeniedException(
         "Votre adresse e-mail n'est pas encore vérifiée.",
         ErrorCode.EMAIL_NOT_VERIFIED,
+      );
+    }
+    if (company?.status === 'suspended' && !user.isPlatformAdmin) {
+      throw new AccessDeniedException(
+        "L'accès de votre entreprise est suspendu. Contactez l'équipe Tupleo.",
+        ErrorCode.COMPANY_SUSPENDED,
       );
     }
 

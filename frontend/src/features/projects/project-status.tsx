@@ -106,6 +106,10 @@ export function ProjectStatusControl({ project }: { project: Project }) {
     else void apply(value, false);
   };
 
+  const current = status
+    ? t(`projects.status.${status}` as const)
+    : t('projects.changeStatusShort');
+
   return (
     <>
       <DropdownMenu>
@@ -114,9 +118,9 @@ export function ProjectStatusControl({ project }: { project: Project }) {
             variant="outline"
             size="sm"
             disabled={change.isPending}
-            aria-label={t('projects.changeStatus', { title })}
+            aria-label={t('projects.changeStatusOf', { status: current, title })}
           >
-            {status ? t(`projects.status.${status}` as const) : t('projects.changeStatusShort')}
+            {current}
             <ChevronDown />
           </Button>
         </DropdownMenuTrigger>

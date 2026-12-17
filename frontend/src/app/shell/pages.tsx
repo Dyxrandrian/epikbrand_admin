@@ -1,5 +1,5 @@
-import { Link, useMatches } from '@tanstack/react-router';
-import { Construction, SearchX } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import { SearchX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/states/empty-state';
 import { Button } from '@/components/ui/button';
@@ -11,23 +11,6 @@ function BackHome() {
     <Button variant="outline" size="sm" asChild>
       <Link to="/">{t('shell.backHome')}</Link>
     </Button>
-  );
-}
-
-/** Page d'attente d'un module pas encore construit : le titre vient du `staticData.crumb` de la route. */
-export function ModulePlaceholder() {
-  const { t } = useTranslation();
-  const crumb = useMatches({ select: (matches) => matches.at(-1)?.staticData.crumb });
-  const title = crumb ? t(`nav.items.${crumb}` as const) : '';
-  return (
-    <Page title={title}>
-      <EmptyState
-        icon={Construction}
-        title={t('shell.comingSoonTitle')}
-        description={t('shell.comingSoon')}
-        action={<BackHome />}
-      />
-    </Page>
   );
 }
 

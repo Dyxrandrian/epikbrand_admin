@@ -2,12 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type { EntityManager } from 'typeorm';
 import { localClock } from '../../../jobs/job-time.js';
+import { insertRows } from '../bulk-insert.js';
 import type { RawRecord } from '../csv-reader.js';
 import { presetsFor } from '../import-presets.js';
 import type {
   ApplyContext, ApplyResult, FieldReader, FieldSpec, ImportContext, ImportHandler, ImportedRow, ParsedRow,
 } from '../import-types.js';
-import { normalize, oneLine, parseAmount, parseDate } from '../import-values.js';
+import { applyRate, fromCents, toCents } from '../../../common/money.js';
+import { normalize, oneLine, parseAmount, parseDate, parseRate } from '../import-values.js';
 import { MAX_MONEY, cents, optional, required, shortLabel } from '../import-validation.js';
 
 interface Refs {
@@ -119,10 +121,10 @@ export class ExpensesImportHandler implements ImportHandler {
     let vatAmount = 0;
     const vatText = reader.get('vat_rate');
     if (vatText && amount !== null) {
-      const parsed = parseAmount(vatText);
-      const rate = parsed === null ? null : parsed > 1 ? parsed / 100 : parsed;
-      if (rate === null || rate < 0 || rate > 1) warnings.push(`Taux de TVA illisible (« ${shortLabel(vatText, 20)} ») : ignoré.`);
-      else vatAmount = Math.round(amount * 100 * rate) / 100;
+      const rate = parseRate(vatText);
+      if (rate === null) warnings.push(`Taux de TVA illisible (« ${shortLabel(vatText, 20)} ») : ignoré.`);
+      // Même calcul qu'une dépense saisie (resolveAmounts) : centimes entiers, moitié arrondie au-dessus.
+      else vatAmount = fromCents(applyRate(toCents(amount), rate));
     }
 
     let method: string | null = null;
@@ -186,21 +188,27 @@ export class ExpensesImportHandler implements ImportHandler {
       ids.set(key, created[0].id);
     }
 
-    for (const { data: d } of rows) {
-      const paid = d.status === 'paid';
-      const categoryId = d.category_name ? (ids.get(normalize(String(d.category_name))) ?? null) : null;
-      await manager.query(
-        `INSERT INTO expenses (company_id, category_id, user_id, title, supplier_name, amount_ht, vat_amount,
-                               amount_ttc, status, is_recurring, expense_date, due_date, paid_at,
-                               payment_method, validated_by, validated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, false, $10, $11, $12, $13, $3, now())`,
-        [
+    // Même horodatage de validation pour toutes les lignes, comme now() dans une transaction.
+    const validatedAt = new Date();
+    await insertRows(
+      manager,
+      'expenses',
+      [
+        'company_id', 'category_id', 'user_id', 'title', 'supplier_name', 'amount_ht', 'vat_amount',
+        'amount_ttc', 'status', 'is_recurring', 'expense_date', 'due_date', 'paid_at',
+        'payment_method', 'validated_by', 'validated_at',
+      ],
+      rows.map(({ data: d }) => {
+        const paid = d.status === 'paid';
+        const categoryId =
+          typeof d.category_name === 'string' && d.category_name ? (ids.get(normalize(d.category_name)) ?? null) : null;
+        return [
           ctx.companyId, categoryId, ctx.importer.id, d.title, d.supplier_name, d.amount_ht, d.vat_amount,
-          d.amount_ttc, paid ? 'paid' : 'pending', d.expense_date, d.due_date,
-          paid ? d.expense_date : null, paid ? d.payment_method : null,
-        ],
-      );
-    }
+          d.amount_ttc, paid ? 'paid' : 'pending', false, d.expense_date, d.due_date,
+          paid ? d.expense_date : null, paid ? d.payment_method : null, ctx.importer.id, validatedAt,
+        ];
+      }),
+    );
     return { created: rows.length };
   }
 }

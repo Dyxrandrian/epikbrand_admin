@@ -3,12 +3,14 @@ import { DataSource } from 'typeorm';
 import type { UpdateCompanySettingsDto } from '../../dto/company/update-company-settings.dto.js';
 import type { UpdateCompanyDto } from '../../dto/company/update-company.dto.js';
 import { mapDto } from '../../dto/map-dto.js';
-import type { Company } from '../../entities/company.entity.js';
+import { Company } from '../../entities/company.entity.js';
+import { ResourceNotFoundException } from '../../exceptions/index.js';
 import { AuditAction, AuditEntityType } from '../../enums/audit.enums.js';
 import {
   toCompanyProfile,
   toCompanySettings,
   toCompanyUsage,
+  toWorkspaceBranding,
 } from '../../mapper/company.mapper.js';
 import { CompanyRepository } from '../../repository/company.repository.js';
 import type { AuthenticatedUser } from '../../security/index.js';
@@ -22,6 +24,7 @@ import { isManagerOrAdmin } from '../../security/index.js';
 
 const PROFILE_MAP = {
   name: 'name',
+  brand_color: 'brandColor',
   bio: 'bio',
   website_url: 'websiteUrl',
   address: 'address',
@@ -57,6 +60,19 @@ export class CompanyService {
       await this.companies.getById(viewer.companyId),
       isManagerOrAdmin(viewer),
     );
+  }
+
+  /** Espace inconnu ou identifiant mal formé : 404, sans distinction. */
+  async branding(slug: string) {
+    const normalized = slug.trim().toLowerCase();
+    const company = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(normalized)
+      ? await this.dataSource.manager.findOne(Company, {
+          where: { slug: normalized },
+          select: { id: true, slug: true, name: true, logoUrl: true, brandColor: true, status: true },
+        })
+      : null;
+    if (!company) throw new ResourceNotFoundException('Espace');
+    return toWorkspaceBranding(company);
   }
 
   async getSettings(companyId: string) {

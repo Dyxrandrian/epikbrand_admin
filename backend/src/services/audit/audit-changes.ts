@@ -22,7 +22,8 @@ function normalize(value: unknown): unknown {
   try {
     return JSON.parse(JSON.stringify(value)) as unknown;
   } catch {
-    return String(value);
+    // Valeur non sérialisable (référence circulaire…) : on garde une trace lisible.
+    return Object.prototype.toString.call(value);
   }
 }
 

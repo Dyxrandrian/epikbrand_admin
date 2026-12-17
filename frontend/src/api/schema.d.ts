@@ -50,6 +50,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/email-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Demander un changement d'adresse e-mail
+         * @description Mot de passe actuel exigé. Un lien de confirmation (valable 24 h) est envoyé à la nouvelle adresse et l'adresse actuelle est prévenue. L'adresse ne change qu'au clic sur le lien ; une nouvelle demande remplace la précédente.
+         *
+         *     **Rôles** : tous les rôles authentifiés (les droits fins sont appliqués par ressource).
+         *     **Limite** : 5 requête(s) par 3600 s et par utilisateur.
+         */
+        post: operations["postAuthEmailChange"];
+        /**
+         * Annuler le changement d'adresse en attente
+         * @description Le lien envoyé ne fonctionne plus.
+         *
+         *     **Rôles** : tous les rôles authentifiés (les droits fins sont appliqués par ressource).
+         */
+        delete: operations["deleteAuthEmailChange"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/email-change/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmer le changement d'adresse e-mail
+         * @description Valide le jeton reçu à la nouvelle adresse. Toutes les sessions sont fermées : il faut se reconnecter avec la nouvelle adresse. L'ancienne adresse est prévenue.
+         *
+         *     **Accès** : route publique (sans jeton).
+         *     **Limite** : 10 requête(s) par 900 s et par adresse IP.
+         */
+        post: operations["postAuthEmailChangeConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/forgot-password": {
         parameters: {
             query?: never;
@@ -221,7 +273,7 @@ export interface paths {
         put?: never;
         /**
          * Créer une entreprise et son administrateur
-         * @description Crée l'entreprise, son premier administrateur et les listes de configuration par défaut, puis envoie l'e-mail de vérification.
+         * @description Crée l'entreprise, son premier administrateur et les listes de configuration par défaut, puis envoie l'e-mail de vérification. **Fermée par défaut** (403 `REGISTRATION_CLOSED`) : les entreprises sont créées par le super-administrateur (`POST /platform/companies`). S'ouvre avec `PUBLIC_REGISTRATION=true` (développement).
          *
          *     **Accès** : route publique (sans jeton).
          *     **Limite** : 5 requête(s) par 3600 s et par adresse IP.
@@ -362,6 +414,29 @@ export interface paths {
          * @description **Rôles** : tous les rôles authentifiés (les droits fins sont appliqués par ressource).
          */
         patch: operations["patchMe"];
+        trace?: never;
+    };
+    "/workspaces/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Habillage public d'un espace
+         * @description Nom, logo, couleur et statut de l'espace `<slug>`, pour dessiner sa page de connexion. Espace inconnu : 404.
+         *
+         *     **Accès** : route publique (sans jeton).
+         *     **Limite** : 60 requête(s) par 60 s et par adresse IP.
+         */
+        get: operations["getWorkspacesBySlug"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/company": {
@@ -4088,6 +4163,164 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/platform/companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les entreprises
+         * @description Console du super-administrateur : métadonnées et compteurs de chaque entreprise (aucune donnée métier). `meta.counts` donne le nombre d'entreprises actives et suspendues.
+         *
+         *     **Accès** : super-administrateur de la plateforme.
+         */
+        get: operations["getPlatformCompanies"];
+        put?: never;
+        /**
+         * Créer une entreprise
+         * @description Crée l'entreprise, ses données par défaut et son premier administrateur, qui reçoit une invitation par e-mail pour choisir son mot de passe. Une adresse déjà utilisée renvoie 409 `DUPLICATE_RESOURCE` ; un identifiant indisponible, 409 `SLUG_UNAVAILABLE` (`meta.reason` : invalid, reserved ou taken).
+         *
+         *     **Accès** : super-administrateur de la plateforme.
+         *     **Limite** : 30 requête(s) par 3600 s et par utilisateur.
+         *     **Idempotence** : en-tête `Idempotency-Key` pris en charge.
+         */
+        post: operations["postPlatformCompanies"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/companies/slug-availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vérifier un identifiant d'entreprise
+         * @description Identifiant d'URL (futur sous-domaine) libre ou non, avec la raison et une proposition libre.
+         *
+         *     **Accès** : super-administrateur de la plateforme.
+         */
+        get: operations["getPlatformCompaniesSlugAvailability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/companies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Détail d'une entreprise
+         * @description **Accès** : super-administrateur de la plateforme.
+         */
+        get: operations["getPlatformCompaniesById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Renommer, changer l'identifiant, suspendre ou réactiver une entreprise
+         * @description La suspension coupe immédiatement les sessions de l'entreprise et bloque la connexion (`COMPANY_SUSPENDED`). Impossible de suspendre sa propre entreprise (409 `SELF_ACTION_FORBIDDEN`).
+         *
+         *     **Accès** : super-administrateur de la plateforme.
+         */
+        patch: operations["patchPlatformCompaniesById"];
+        trace?: never;
+    };
+    "/platform/companies/{id}/resend-invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renvoyer l'invitation du premier administrateur
+         * @description Tant que l'administrateur n'a pas choisi son mot de passe (sinon 409 `INVALID_STATE`).
+         *
+         *     **Accès** : super-administrateur de la plateforme.
+         *     **Limite** : 10 requête(s) par 3600 s et par utilisateur.
+         */
+        post: operations["postPlatformCompaniesByIdResendInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/companies/{id}/admins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Administrateurs d'une entreprise
+         * @description Comptes au rôle administrateur, actifs puis désactivés.
+         *
+         *     **Accès** : super-administrateur de la plateforme.
+         */
+        get: operations["getPlatformCompaniesByIdAdmins"];
+        put?: never;
+        /**
+         * Ajouter un administrateur
+         * @description Crée le compte et envoie une invitation par e-mail (valable 7 jours). Adresse déjà utilisée : 409 `DUPLICATE_RESOURCE`. Tracé dans le journal de l'entreprise comme « Système ».
+         *
+         *     **Accès** : super-administrateur de la plateforme.
+         *     **Idempotence** : en-tête `Idempotency-Key` pris en charge.
+         *     **Limite** : 30 requête(s) par 3600 s et par utilisateur.
+         */
+        post: operations["postPlatformCompaniesByIdAdmins"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/companies/{id}/admins/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier un administrateur
+         * @description - `email` : seulement tant que l'invitation n'est pas acceptée (sinon 409 `INVALID_STATE`) ; l'invitation est (re)envoyée à cette adresse ; la même adresse sert à renvoyer l'invitation.
+         *     - `role` : retire des administrateurs (manager ou collaborateur).
+         *     - `is_active` : désactive ou réactive le compte. Désactiver ou retirer ferme ses sessions.
+         *
+         *     L'entreprise garde toujours au moins un administrateur actif (422 `LAST_ADMIN`). Pas de suppression depuis la console. Tracé comme « Système ».
+         *
+         *     **Accès** : super-administrateur de la plateforme.
+         *     **Limite** : 60 requête(s) par 3600 s et par utilisateur.
+         */
+        patch: operations["patchPlatformCompaniesByIdAdminsByUserId"];
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -4096,8 +4329,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Santé du service
-         * @description Sans authentification.
+         * Vivacité du service
+         * @description Le processus répond, sans rien vérifier d'autre. Pour la surveillance (page de statut), utiliser `/health/ready`.
          *
          *     **Accès** : route publique (sans jeton).
          */
@@ -4110,7 +4343,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/health/secure": {
+    "/health/ready": {
         parameters: {
             query?: never;
             header?: never;
@@ -4118,10 +4351,34 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Santé détaillée (authentifiée)
-         * @description **Rôles** : admin.
+         * Disponibilité du service (sonde de la page de statut)
+         * @description Vérifie réellement la base de données et le stockage des fichiers (3 s maximum chacun). **200** si tout répond, **503** sinon. La cause détaillée n'est écrite que dans le journal du serveur. Jamais mis en cache.
+         *
+         *     **Accès** : route publique (sans jeton).
          */
-        get: operations["getHealthSecure"];
+        get: operations["getHealthReady"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/health/ready/{check}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Disponibilité d'un élément
+         * @description Un seul élément (`database` ou `storage`), pour un composant distinct de la page de statut. **200** ou **503** ; élément inconnu : 404.
+         *
+         *     **Accès** : route publique (sans jeton).
+         */
+        get: operations["getHealthReadyByCheck"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4675,7 +4932,28 @@ export interface components {
             stat?: string | null;
             address?: string | null;
         };
+        HealthReport: {
+            /** @enum {string} */
+            status: "ok" | "error";
+            checks: {
+                /** @enum {string} */
+                database?: "ok" | "error";
+                /** @enum {string} */
+                storage?: "ok" | "error";
+            };
+        };
+        WorkspaceBranding: {
+            slug: string;
+            name: string;
+            /** @description Chemin public de l'image (/api/v1/files/public/…). */
+            logo_url: string | null;
+            brand_color: string | null;
+            /** @enum {string} */
+            status: "active" | "suspended";
+        };
         UpdateCompanyDto: {
+            /** @description Couleur principale de l'espace (marque blanche). null = couleur Tupleo. */
+            brand_color?: string | null;
             name?: string;
             bio?: string | null;
             website_url?: string | null;
@@ -4876,6 +5154,11 @@ export interface components {
             project_id?: string;
             /** Format: uuid */
             article_id?: string;
+        };
+        RequestEmailChangeDto: {
+            /** Format: email */
+            new_email: string;
+            current_password: string;
         };
         VerifyEmailDto: {
             token: string;
@@ -5103,6 +5386,8 @@ export interface components {
             id?: string;
             name?: string;
             logo_url?: string | null;
+            /** @description Couleur principale de l'espace (#rrggbb), null = couleur Tupleo. */
+            brand_color?: string | null;
             cover_url?: string | null;
             bio?: string | null;
             website_url?: string | null;
@@ -5741,6 +6026,91 @@ export interface components {
             avatar_url?: string | null;
             job_title?: string | null;
         };
+        PlatformAdmin: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: email */
+            email: string;
+            /** @enum {string} */
+            role: "admin" | "manager" | "collaborator";
+            is_active: boolean;
+            /** @description Le compte n'a pas encore choisi son mot de passe. */
+            invitation_pending: boolean;
+            /** Format: date-time */
+            last_login_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AddPlatformAdminDto: {
+            name: string;
+            /** Format: email */
+            email: string;
+        };
+        UpdatePlatformAdminDto: {
+            /** Format: email */
+            email?: string;
+            /** @enum {string} */
+            role?: "manager" | "collaborator";
+            is_active?: boolean;
+        };
+        PlatformCompany: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description Identifiant d'URL unique, futur sous-domaine (<slug>.tupleo.app). */
+            slug: string;
+            /** @enum {string} */
+            status: "active" | "suspended";
+            /** Format: date-time */
+            suspended_at: string | null;
+            logo_url: string | null;
+            default_currency: string;
+            timezone: string;
+            /** Format: date-time */
+            created_at: string;
+            storage_used_bytes: number;
+            storage_quota_bytes: number;
+            users_total: number;
+            users_active: number;
+            /**
+             * Format: date-time
+             * @description Dernière connexion d'un membre.
+             */
+            last_activity_at: string | null;
+            /** @description Premier administrateur de l'entreprise. */
+            owner: {
+                /** Format: uuid */
+                id: string;
+                name: string | null;
+                email: string | null;
+                invitation_pending: boolean;
+            } | null;
+        };
+        CreatePlatformCompanyDto: {
+            name: string;
+            slug: string;
+            admin_name: string;
+            /** Format: email */
+            admin_email: string;
+            default_currency?: string;
+            /** @description Fuseau IANA (ex. Indian/Antananarivo). */
+            timezone?: string;
+        };
+        UpdatePlatformCompanyDto: {
+            name?: string;
+            slug?: string;
+            /** @enum {string} */
+            status?: "active" | "suspended";
+        };
+        SlugAvailability: {
+            slug: string;
+            available: boolean;
+            /** @enum {string|null} */
+            reason: "invalid" | "reserved" | "taken" | null;
+            message: string | null;
+            suggestion: string | null;
+        };
         Profile: {
             /** Format: uuid */
             id?: string;
@@ -5759,6 +6129,13 @@ export interface components {
             last_login_at?: string | null;
             /** Format: date-time */
             created_at?: string;
+            /** @description Super-administrateur de la plateforme (console des entreprises). */
+            is_platform_admin?: boolean;
+            /**
+             * Format: email
+             * @description Nouvelle adresse en attente de confirmation (lien envoyé).
+             */
+            pending_email?: string | null;
         };
         Project: {
             /** Format: uuid */
@@ -6324,6 +6701,95 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    postAuthEmailChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestEmailChangeDto"];
+            };
+        };
+        responses: {
+            /** @description Succès. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            message: string;
+                            pending_email: string;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    deleteAuthEmailChange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Aucun contenu. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    postAuthEmailChangeConfirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyEmailDto"];
+            };
+        };
+        responses: {
+            /** @description Succès. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            message: string;
+                            email: string;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
     postAuthForgotPassword: {
         parameters: {
             query?: never;
@@ -6448,6 +6914,24 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            /** @description E-mail ou mot de passe incorrect (`INVALID_CREDENTIALS`), y compris pour un compte d'une autre entreprise sur un sous-domaine. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Connexion refusée pour ce compte (`ACCOUNT_DISABLED`, `EMAIL_NOT_VERIFIED`, `COMPANY_SUSPENDED`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
             429: components["responses"]["TooManyRequests"];
@@ -6758,6 +7242,32 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getWorkspacesBySlug: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Succès. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WorkspaceBranding"];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
         };
     };
@@ -14212,6 +14722,310 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    getPlatformCompanies: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                per_page?: components["parameters"]["PerPage"];
+                /** @description Recherche texte (insensible à la casse et aux accents, appliquée par le repository). */
+                q?: components["parameters"]["Search"];
+                status?: "active" | "suspended";
+                /** @description Champs : name, slug, created_at (préfixe « - » pour décroissant). Défaut : -created_at. */
+                sort?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Succès. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformCompany"][];
+                        meta: components["schemas"]["PaginationMeta"] & {
+                            counts: {
+                                active: number;
+                                suspended: number;
+                            };
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    postPlatformCompanies: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Clé d'idempotence facultative (24 h, par utilisateur) : rejouer la même requête avec la même clé renvoie la réponse d'origine. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePlatformCompanyDto"];
+            };
+        };
+        responses: {
+            /** @description Créée. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformCompany"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getPlatformCompaniesSlugAvailability: {
+        parameters: {
+            query: {
+                slug: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Succès. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SlugAvailability"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getPlatformCompaniesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant (UUID). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Succès. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformCompany"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    patchPlatformCompaniesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant (UUID). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePlatformCompanyDto"];
+            };
+        };
+        responses: {
+            /** @description Succès. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformCompany"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    postPlatformCompaniesByIdResendInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant (UUID). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Succès. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            message: string;
+                            email: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getPlatformCompaniesByIdAdmins: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant (UUID). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Succès. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformAdmin"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    postPlatformCompaniesByIdAdmins: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Clé d'idempotence facultative (24 h, par utilisateur) : rejouer la même requête avec la même clé renvoie la réponse d'origine. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                /** @description Identifiant (UUID). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddPlatformAdminDto"];
+            };
+        };
+        responses: {
+            /** @description Créé. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    patchPlatformCompaniesByIdAdminsByUserId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant (UUID). */
+                id: string;
+                /** @description Identifiant (UUID). */
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePlatformAdminDto"];
+            };
+        };
+        responses: {
+            /** @description Succès. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PlatformAdmin"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
     getHealth: {
         parameters: {
             query?: never;
@@ -14237,7 +15051,7 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
-    getHealthSecure: {
+    getHealthReady: {
         parameters: {
             query?: never;
             header?: never;
@@ -14246,22 +15060,65 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Succès. */
+            /** @description Tout répond. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        data: {
-                            [key: string]: unknown;
-                        };
+                        data: components["schemas"]["HealthReport"];
                     };
                 };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
             429: components["responses"]["TooManyRequests"];
+            /** @description Au moins un élément est en panne. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["HealthReport"];
+                    };
+                };
+            };
+        };
+    };
+    getHealthReadyByCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                check: "database" | "storage";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description L'élément répond. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["HealthReport"];
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description L'élément est en panne. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["HealthReport"];
+                    };
+                };
+            };
         };
     };
 }

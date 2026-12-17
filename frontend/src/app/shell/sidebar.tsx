@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import { Link } from '@tanstack/react-router';
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Logo } from '@/components/brand/logo';
+import { BrandMark, PoweredBy } from '@/features/workspace';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -43,7 +43,9 @@ function NavLink({ item, counters, collapsed, onNavigate }: NavLinkProps) {
       to={item.to}
       activeOptions={{ exact: item.to === '/' }}
       onClick={onNavigate}
-      aria-label={count > 0 ? t('nav.withCount', { label, count }) : undefined}
+      aria-label={
+        collapsed ? (count > 0 ? t('nav.withCount', { label, count }) : label) : undefined
+      }
       className={cn(
         'group/nav relative flex h-8 items-center gap-2.5 rounded-md px-2 text-sm text-sidebar-foreground/80 outline-none transition-colors',
         'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring',
@@ -65,9 +67,9 @@ function NavLink({ item, counters, collapsed, onNavigate }: NavLinkProps) {
       ) : (
         <>
           <span className="truncate">{label}</span>
+          {count > 0 ? ' ' : null}
           {count > 0 ? (
             <Badge
-              aria-hidden
               variant={item.tone === 'alert' ? 'destructive' : 'secondary'}
               className="ml-auto h-5 min-w-5 px-1.5 tabular-nums"
             >
@@ -94,8 +96,9 @@ function NavLink({ item, counters, collapsed, onNavigate }: NavLinkProps) {
 function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
   const { t } = useTranslation();
   const role = useAuthStore((s) => s.profile?.role);
+  const platformAdmin = useAuthStore((s) => s.profile?.is_platform_admin === true);
   const { data: counters } = useNavigationCounters();
-  const sections = navigationFor(role);
+  const sections = navigationFor(role, platformAdmin);
 
   return (
     <nav aria-label={t('nav.mainLabel')} className="flex-1 space-y-4 overflow-y-auto px-2 py-3">
@@ -103,7 +106,7 @@ function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
         <Fragment key={section.id}>
           <div className="space-y-0.5">
             {section.label && !collapsed ? (
-              <p className="px-2 pb-1 text-xs font-medium text-sidebar-foreground/50">
+              <p className="px-2 pb-1 text-xs font-medium text-sidebar-foreground/75">
                 {t(`nav.sections.${section.label}` as const)}
               </p>
             ) : null}
@@ -151,14 +154,11 @@ export function Sidebar() {
           aria-label={t('nav.items.home')}
           className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
         >
-          {collapsed ? (
-            <Logo variant="icon" className="size-6" />
-          ) : (
-            <Logo variant="sidebar" className="h-6 w-auto" />
-          )}
+          {collapsed ? <BrandMark variant="icon" /> : <BrandMark tone="sidebar" />}
         </Link>
       </div>
       <SidebarNav collapsed={collapsed} />
+      {collapsed ? null : <PoweredBy className="px-3 pb-2 text-sidebar-foreground/60" />}
       <div className={cn('border-t border-sidebar-border p-2', collapsed && 'flex justify-center')}>
         <Button
           variant="ghost"
@@ -190,7 +190,7 @@ export function MobileSidebar() {
       >
         <SheetHeader className="h-12 justify-center px-3">
           <SheetTitle>
-            <Logo variant="sidebar" className="h-6 w-auto" />
+            <BrandMark tone="sidebar" />
           </SheetTitle>
           <SheetDescription className="sr-only">{t('nav.mainLabel')}</SheetDescription>
         </SheetHeader>

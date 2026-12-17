@@ -25,7 +25,10 @@
     "migration:run": "npm run typeorm -- migration:run",
     "migration:revert": "npm run typeorm -- migration:revert",
     "migration:show": "npm run typeorm -- migration:show",
-    "test:db:migrate": "tsx ./node_modules/typeorm/cli.js -d src/database/data-source.testdb.ts migration:run"
+    "test:db:migrate": "tsx ./node_modules/typeorm/cli.js -d src/database/data-source.testdb.ts migration:run",
+    "platform:admin": "tsx ./scripts/platform-admin.ts",
+    "e2e:seed": "tsx ./scripts/e2e-seed.ts",
+    "e2e:serve": "nest build && tsx ./scripts/e2e-serve.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1173.0",

@@ -188,7 +188,7 @@ export class ImportService {
 
     const result = await this.dataSource.transaction(async (manager) => {
       const draft = await this.drafts.lock(manager, companyId, viewer.id, id);
-      if (draft.status === 'committed') return { ...(draft.result ?? {}), already_committed: true };
+      if (draft.status === 'committed') return { ...draft.result, already_committed: true };
       this.assertUsable(draft.status, draft.expiresAt, true);
 
       const handler = this.handlerFor(draft.type as ImportType, viewer);

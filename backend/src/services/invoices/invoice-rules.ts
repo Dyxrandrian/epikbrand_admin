@@ -1,15 +1,27 @@
+import { toCents } from '../../common/money.js';
 import type { InvoiceItemDto } from '../../dto/invoices/invoice-item.dto.js';
 import type { Client } from '../../entities/client.entity.js';
 import type { Company } from '../../entities/company.entity.js';
-import type { ClientSnapshot, Invoice, SellerSnapshot } from '../../entities/invoice.entity.js';
+import type {
+  ClientSnapshot,
+  Invoice,
+  SellerSnapshot,
+} from '../../entities/invoice.entity.js';
 import {
   DiscountType,
   InvoiceDocumentType,
   InvoicePaymentStatus,
 } from '../../enums/app.enums.js';
-import { BusinessRuleException, ValidationFailedException } from '../../exceptions/index.js';
+import {
+  BusinessRuleException,
+  ValidationFailedException,
+} from '../../exceptions/index.js';
 import { computeDocument } from './invoice-calculator.js';
-import type { DiscountInput, DocumentAmounts, LineInput } from './invoice-calculator.js';
+import type {
+  DiscountInput,
+  DocumentAmounts,
+  LineInput,
+} from './invoice-calculator.js';
 
 export const DEFAULT_PREFIX: Record<InvoiceDocumentType, string> = {
   [InvoiceDocumentType.INVOICE]: 'FAC',
@@ -17,18 +29,30 @@ export const DEFAULT_PREFIX: Record<InvoiceDocumentType, string> = {
   [InvoiceDocumentType.CREDIT_NOTE]: 'AVO',
 };
 
-export const cents = (value: number): number => Math.round(value * 100);
-export const addMoney = (a: number, b: number): number => (cents(a) + cents(b)) / 100;
+/** Centimes en nombre (comparaisons, soldes) ; même arrondi que les calculs. */
+export const cents = (value: number): number => Number(toCents(value));
+export const addMoney = (a: number, b: number): number =>
+  (cents(a) + cents(b)) / 100;
 
 type Money = Pick<Invoice, 'totalTtc' | 'amountPaid' | 'creditedTotal'>;
 
 /** Reste à payer : total moins paiements moins avoirs, jamais négatif. */
 export const balanceDue = (invoice: Money): number =>
-  Math.max(0, cents(invoice.totalTtc) - cents(invoice.amountPaid) - cents(invoice.creditedTotal)) / 100;
+  Math.max(
+    0,
+    cents(invoice.totalTtc) -
+      cents(invoice.amountPaid) -
+      cents(invoice.creditedTotal),
+  ) / 100;
 
 /** Trop-perçu à rembourser (facture payée puis créditée). */
 export const refundDue = (invoice: Money): number =>
-  Math.max(0, cents(invoice.amountPaid) + cents(invoice.creditedTotal) - cents(invoice.totalTtc)) / 100;
+  Math.max(
+    0,
+    cents(invoice.amountPaid) +
+      cents(invoice.creditedTotal) -
+      cents(invoice.totalTtc),
+  ) / 100;
 
 export function isOverdue(invoice: Invoice, today: string): boolean {
   return (
@@ -53,11 +77,19 @@ export function isExpiredQuote(invoice: Invoice, today: string): boolean {
 }
 
 /** Statut d'une facture émise et non soldée selon son échéance. */
-export const openStatus = (dueDate: string | null, today: string): InvoicePaymentStatus =>
-  dueDate !== null && dueDate < today ? InvoicePaymentStatus.OVERDUE : InvoicePaymentStatus.SENT;
+export const openStatus = (
+  dueDate: string | null,
+  today: string,
+): InvoicePaymentStatus =>
+  dueDate !== null && dueDate < today
+    ? InvoicePaymentStatus.OVERDUE
+    : InvoicePaymentStatus.SENT;
 
-export const formatDocumentNumber = (prefix: string, year: number, sequence: number): string =>
-  `${prefix}-${year}-${String(sequence).padStart(4, '0')}`;
+export const formatDocumentNumber = (
+  prefix: string,
+  year: number,
+  sequence: number,
+): string => `${prefix}-${year}-${String(sequence).padStart(4, '0')}`;
 
 /** Une remise sans valeur est ignorée ; une valeur sans type est refusée. */
 export function normalizeDiscount(
@@ -110,7 +142,11 @@ export function prepareItems(
   discount: DiscountInput,
 ): { rows: ItemRow[]; amounts: DocumentAmounts } {
   const lines: LineInput[] = items.map((item, index) => {
-    const lineDiscount = normalizeDiscount(item.discount_type, item.discount_value, `items.${index}.`);
+    const lineDiscount = normalizeDiscount(
+      item.discount_type,
+      item.discount_value,
+      `items.${index}.`,
+    );
     return {
       quantity: item.quantity,
       unitPrice: item.unit_price,
@@ -152,16 +188,22 @@ export function assertDates(
   validUntil: string | null,
 ): void {
   if (type === InvoiceDocumentType.QUOTE && dueDate !== null) {
-    throw new BusinessRuleException("Un devis n'a pas d'échéance de paiement : utilisez valid_until.");
+    throw new BusinessRuleException(
+      "Un devis n'a pas d'échéance de paiement : utilisez valid_until.",
+    );
   }
   if (type !== InvoiceDocumentType.QUOTE && validUntil !== null) {
     throw new BusinessRuleException('valid_until ne concerne que les devis.');
   }
   if (dueDate !== null && dueDate < issueDate) {
-    throw new BusinessRuleException("L'échéance ne peut pas précéder la date d'émission.");
+    throw new BusinessRuleException(
+      "L'échéance ne peut pas précéder la date d'émission.",
+    );
   }
   if (validUntil !== null && validUntil < issueDate) {
-    throw new BusinessRuleException("La fin de validité ne peut pas précéder la date d'émission.");
+    throw new BusinessRuleException(
+      "La fin de validité ne peut pas précéder la date d'émission.",
+    );
   }
 }
 

@@ -101,6 +101,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 /** Retient tabulation et saut de ligne ; retire les autres caractères de contrôle. */
 const cleanText = (value: string): string =>
+  // oxlint-disable-next-line no-control-regex -- retirer les caractères de contrôle est le but
   value.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '');
 
 class Normalizer {
@@ -279,6 +280,7 @@ class Normalizer {
         if (node) out.push(node);
       } else if (item.type === 'link' && options.links) {
         const href = typeof item.href === 'string' ? item.href.trim() : '';
+        // oxlint-disable-next-line no-control-regex -- un lien ne doit contenir aucun caractère de contrôle
         if (!HREF.test(href) || href.length > 2000 || /[\u0000-\u001f\u007f]/.test(href)) {
           this.fail(`${here}.href`, 'invalidLink', 'Adresse de lien non autorisée (http, https, mailto, tel, chemin interne ou ancre).');
           return;

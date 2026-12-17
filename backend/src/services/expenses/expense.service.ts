@@ -349,7 +349,7 @@ export class ExpenseService {
             changes: {
               before: diff?.before ?? {},
               after: {
-                ...(diff?.after ?? {}),
+                ...diff?.after,
                 ...(itemRows ? { items_replaced: itemRows.length } : {}),
               },
             },

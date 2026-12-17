@@ -55,15 +55,24 @@ export class NotificationHub implements OnModuleDestroy {
     this.connections.set(userId, set);
     if (set.size >= MAX_CONNECTIONS_PER_USER) {
       const oldest = set.values().next().value;
-      if (oldest) this.close(oldest, frame('replaced', { reason: 'too_many_connections' }));
+      if (oldest)
+        this.close(
+          oldest,
+          frame('replaced', { reason: 'too_many_connections' }),
+        );
     }
     set.add(connection);
 
     const lifetime = Math.min(
       MAX_TIMER_MS,
-      options.expiresAt ? Math.max(0, options.expiresAt - Date.now()) : DEFAULT_LIFETIME_MS,
+      options.expiresAt
+        ? Math.max(0, options.expiresAt - Date.now())
+        : DEFAULT_LIFETIME_MS,
     );
-    const heartbeat = setInterval(() => this.write(connection, ': ping\n\n'), HEARTBEAT_MS);
+    const heartbeat = setInterval(
+      () => this.write(connection, ': ping\n\n'),
+      HEARTBEAT_MS,
+    );
     const expiry = setTimeout(
       () => this.close(connection, frame('token_expired', { reconnect: true })),
       lifetime,
@@ -83,10 +92,12 @@ export class NotificationHub implements OnModuleDestroy {
     const set = this.connections.get(userId);
     if (!set) return;
     const message = frame(event, data, id);
+    // oxlint-disable-next-line unicorn/no-useless-spread -- copie voulue : close() et write() retirent la connexion pendant le parcours
     for (const connection of [...set]) this.write(connection, message);
   }
 
   closeUser(userId: string): void {
+    // oxlint-disable-next-line unicorn/no-useless-spread -- copie voulue : close() et write() retirent la connexion pendant le parcours
     for (const connection of [...(this.connections.get(userId) ?? [])]) {
       this.close(connection, frame('closed', { reason: 'closed_by_server' }));
     }
@@ -94,7 +105,9 @@ export class NotificationHub implements OnModuleDestroy {
 
   /** Arrêt de l'application : on ferme les flux pour ne pas bloquer la fermeture du serveur. */
   onModuleDestroy(): void {
+    // oxlint-disable-next-line unicorn/no-useless-spread -- copie voulue : close() retire la connexion pendant le parcours
     for (const set of [...this.connections.values()]) {
+      // oxlint-disable-next-line unicorn/no-useless-spread -- idem
       for (const connection of [...set]) this.close(connection);
     }
   }

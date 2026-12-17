@@ -1,10 +1,28 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DataSourceOptions } from 'typeorm';
+import { DataSourceOptions, getMetadataArgsStorage } from 'typeorm';
+import * as entities from '../entities/index.js';
 import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 
+/**
+ * Connexion de l'API en marche : les classes d'entités sont importées directement (aucun chargement
+ * de fichiers par motif, qui échoue hors de Node « pur » : tests, bundler) et les migrations n'y
+ * sont pas chargées, l'API ne les exécute jamais (voir `npm run migration:run`).
+ */
+export function buildAppDataSourceOptions(env: NodeJS.ProcessEnv): DataSourceOptions {
+  const tables = getMetadataArgsStorage().tables;
+  const entityClasses = (Object.values(entities) as unknown[]).filter(
+    (value): value is EntityTarget =>
+      typeof value === 'function' && tables.some((table) => table.target === value),
+  );
+  return { ...buildDataSourceOptions(env), entities: entityClasses, migrations: [] };
+}
+
+type EntityTarget = abstract new (...args: never[]) => unknown;
+
+/** Options de la ligne de commande TypeORM (migrations) : entités et migrations trouvées sur disque. */
 export function buildDataSourceOptions(env: NodeJS.ProcessEnv): DataSourceOptions {
   return {
     type: 'postgres',

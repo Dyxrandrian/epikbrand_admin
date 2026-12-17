@@ -12,6 +12,7 @@ const METHODS = ['get', 'post', 'put', 'patch', 'delete'];
 const spec = parse(readFileSync(source, 'utf8'));
 
 const entries = [];
+const platform = [];
 const roles = new Set();
 for (const [path, item] of Object.entries(spec.paths ?? {})) {
   for (const method of METHODS) {
@@ -20,9 +21,12 @@ for (const [path, item] of Object.entries(spec.paths ?? {})) {
     const allowed = Array.isArray(operation['x-roles']) ? operation['x-roles'].map(String) : [];
     allowed.forEach((role) => roles.add(role));
     entries.push([`${method.toUpperCase()} ${path}`, allowed]);
+    // Console du super-admin : aucun rôle d'entreprise, réservé au drapeau is_platform_admin.
+    if (operation['x-platform'] === true) platform.push(`${method.toUpperCase()} ${path}`);
   }
 }
 entries.sort(([a], [b]) => a.localeCompare(b));
+platform.sort((a, b) => a.localeCompare(b));
 
 const lines = [
   '// Fichier généré par scripts/generate-permissions.mjs depuis openapi.yaml : ne pas modifier à la main.',
@@ -34,6 +38,11 @@ const lines = [
   ...entries.map(([key, allowed]) => `  ${JSON.stringify(key)}: ${JSON.stringify(allowed)},`),
   '} as const;',
   '',
+  '/** Opérations du super-administrateur de la plateforme (`x-platform`), hors rôles d’entreprise. */',
+  `export const PLATFORM_OPERATIONS = ${JSON.stringify(platform)} as const;`,
+  '',
 ];
 writeFileSync(target, lines.join('\n'));
-console.log(`${entries.length} opérations, rôles : ${[...roles].sort().join(', ')} → ${target}`);
+console.log(
+  `${entries.length} opérations (${platform.length} plateforme), rôles : ${[...roles].sort().join(', ')} → ${target}`,
+);

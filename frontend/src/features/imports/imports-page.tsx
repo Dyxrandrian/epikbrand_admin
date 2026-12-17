@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useMemo, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import {
   AlertTriangle,
@@ -233,6 +233,43 @@ function FileStep({
     onFile(next);
   };
 
+  /* Dépôt géré au niveau de la fenêtre : un fichier lâché n'importe où sur l'étape est pris,
+     et le navigateur n'essaie jamais d'ouvrir ce qu'on lâche (sinon « about:blank#blocked »). */
+  const onDropped = useEffectEvent((transfer: DataTransfer | null) => {
+    const dropped = transfer?.files[0];
+    if (dropped) pick(dropped);
+    else setError(t('imports.file.notAFile'));
+  });
+  useEffect(() => {
+    const hasFiles = (event: DragEvent) =>
+      Array.from(event.dataTransfer?.types ?? []).some(
+        (type) => type === 'Files' || type === 'text/uri-list',
+      );
+    const over = (event: DragEvent) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+      setDragging(true);
+    };
+    const leave = (event: DragEvent) => {
+      if (!event.relatedTarget) setDragging(false);
+    };
+    const drop = (event: DragEvent) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      setDragging(false);
+      onDropped(event.dataTransfer);
+    };
+    window.addEventListener('dragover', over);
+    window.addEventListener('dragleave', leave);
+    window.addEventListener('drop', drop);
+    return () => {
+      window.removeEventListener('dragover', over);
+      window.removeEventListener('dragleave', leave);
+      window.removeEventListener('drop', drop);
+    };
+  }, []);
+
   const missingProject = type === 'tasks' && !options.project_id;
   const submit = async () => {
     if (!file) {
@@ -304,15 +341,12 @@ function FileStep({
             <span className="text-xs text-muted-foreground">
               {t('imports.file.hint', { max: maxMb })} · {format}
             </span>
-            {/* L'input couvre toute la zone : clic et glisser-déposer natifs. */}
+            {/* L'input couvre la zone pour le clic ; le dépôt passe par la fenêtre (voir plus haut). */}
             <input
               id={inputId}
               type="file"
               accept=".csv,text/csv,.txt"
               className="absolute inset-0 cursor-pointer opacity-0"
-              onDragEnter={() => setDragging(true)}
-              onDragLeave={() => setDragging(false)}
-              onDrop={() => setDragging(false)}
               onChange={(event) => {
                 pick(event.target.files?.[0]);
                 event.target.value = '';

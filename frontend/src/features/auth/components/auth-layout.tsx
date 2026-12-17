@@ -1,10 +1,12 @@
 import { Building2, LineChart, ShieldCheck } from 'lucide-react';
 import { Outlet } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { Logo } from '@/components/brand/logo';
+import { StatusPageLink } from '@/components/status-page-link';
+import { BrandMark, brandTitle, PoweredBy, useBranding } from '@/features/workspace';
 
 export function AuthLayout() {
   const { t } = useTranslation();
+  const branding = useBranding();
   const points = [
     { icon: Building2, text: t('auth.brand.p1') },
     { icon: LineChart, text: t('auth.brand.p2') },
@@ -12,10 +14,12 @@ export function AuthLayout() {
   ];
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <aside className="hidden flex-col justify-between bg-[var(--brand-green)] p-12 text-[#F4F6F9] lg:flex">
-        <p className="text-2xl font-semibold tracking-tight">Tupleo</p>
+      <aside className="hidden flex-col justify-between bg-[var(--brand-panel,var(--brand-green))] p-12 text-[var(--brand-panel-foreground,#F4F6F9)] lg:flex">
+        <p className="text-2xl font-semibold tracking-tight">
+          {branding ? brandTitle(branding) : 'Tupleo'}
+        </p>
         <div className="space-y-8">
-          <h2 className="max-w-md text-3xl leading-tight font-semibold">
+          <h2 className="max-w-md text-3xl leading-tight font-semibold text-current">
             {t('auth.brand.tagline')}
           </h2>
           <ul className="space-y-4">
@@ -27,12 +31,21 @@ export function AuthLayout() {
             ))}
           </ul>
         </div>
-        <p className="text-xs opacity-80">{t('auth.brand.footer')}</p>
+        <p className="text-xs opacity-90">
+          {branding ? t('workspace.poweredByTupleo') : t('auth.brand.footer')}
+        </p>
       </aside>
       <main className="flex items-center justify-center bg-background px-4 py-10">
         <div className="w-full max-w-[400px] space-y-8">
-          <Logo />
+          <BrandMark className="h-8 w-auto" />
+          {branding?.status === 'suspended' ? (
+            <FormAlert>{t('workspace.suspended')}</FormAlert>
+          ) : null}
           <Outlet />
+          <div className="flex flex-col items-center gap-2">
+            <PoweredBy />
+            <StatusPageLink />
+          </div>
         </div>
       </main>
     </div>
@@ -72,11 +85,8 @@ export function FormAlert({ children }: { children: React.ReactNode }) {
 
 export function Notice({ children }: { children: React.ReactNode }) {
   return (
-    <div
-      role="status"
-      className="rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground"
-    >
+    <output className="block rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground">
       {children}
-    </div>
+    </output>
   );
 }

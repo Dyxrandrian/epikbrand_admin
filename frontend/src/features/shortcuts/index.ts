@@ -21,4 +21,4 @@ export { EntityIcon } from './entity-icon';
 export { FavoriteButton } from './favorite-button';
 export { FavoritesNav } from './favorites-nav';
 export { SavedViewsMenu } from './saved-views-menu';
-export { KeyCaps, ShortcutsSettingsPage } from './shortcuts-settings-page';
+export { KeyCaps } from './shortcuts-settings-page';
