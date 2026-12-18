@@ -60,5 +60,6 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
 /storage
 
-notes.md/storage-e2e
+notes.md
+/storage-e2e
 /coverage-api

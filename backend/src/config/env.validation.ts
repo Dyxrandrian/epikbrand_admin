@@ -45,6 +45,14 @@ export function validateEnv(env: Record<string, unknown>) {
     }
   }
 
+  const proxySecret = text('PROXY_SECRET').trim();
+  if (proxySecret !== '' && proxySecret.length < 32) {
+    throw new Error('PROXY_SECRET doit contenir au moins 32 caractères.');
+  }
+  if (!['', 'true', 'false'].includes(text('DB_SSL').trim().toLowerCase())) {
+    throw new Error('DB_SSL doit valoir « true » ou « false ».');
+  }
+
   const mailDriver = text('MAIL_DRIVER') || 'console';
   if (mailDriver !== 'console' && mailDriver !== 'smtp') {
     throw new Error('MAIL_DRIVER doit valoir « console » ou « smtp ».');

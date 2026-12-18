@@ -29,3 +29,7 @@ coverage
 test-results
 playwright-report
 blob-report
+
+# Cloudflare (tests locaux)
+.wrangler
+.dev.vars

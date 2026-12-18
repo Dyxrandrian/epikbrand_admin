@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { resolveApiUrl } from './api-url';
 
 const schema = z.object({
   VITE_API_URL: z
@@ -33,19 +34,14 @@ if (!parsed.success) {
   );
 }
 
-const configuredApi = parsed.data.VITE_API_URL.replace(/\/+$/, '');
-
-/**
- * En développement, l'API passe par le proxy de Vite (même origine que la page) : chaque
- * sous-domaine (epikbrand.localhost:5173) garde ainsi son propre cookie de session.
- */
-const apiUrl = import.meta.env.DEV
-  ? `${window.location.origin}${new URL(configuredApi).pathname}`
-  : configuredApi;
+const platformDomain = parsed.data.VITE_PLATFORM_DOMAIN.toLowerCase();
 
 export const env = Object.freeze({
-  apiUrl,
-  platformDomain: parsed.data.VITE_PLATFORM_DOMAIN.toLowerCase(),
+  apiUrl: resolveApiUrl(parsed.data.VITE_API_URL, window.location, {
+    dev: import.meta.env.DEV,
+    platformDomain,
+  }),
+  platformDomain,
   statusPageUrl: parsed.data.VITE_STATUS_PAGE_URL || null,
   statusAdminUrl: parsed.data.VITE_STATUS_ADMIN_URL || null,
 });

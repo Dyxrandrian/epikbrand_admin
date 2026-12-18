@@ -22,6 +22,16 @@ export function buildAppDataSourceOptions(env: NodeJS.ProcessEnv): DataSourceOpt
 
 type EntityTarget = abstract new (...args: never[]) => unknown;
 
+/**
+ * Connexion chiffrée, certificat vérifié. DB_SSL=true/false tranche ; sans réglage, elle est activée
+ * pour Neon, qui refuse toute connexion en clair.
+ */
+export function databaseSsl(env: NodeJS.ProcessEnv): false | { rejectUnauthorized: true } {
+  const setting = env.DB_SSL?.trim().toLowerCase();
+  const enabled = setting ? setting === 'true' : /\.neon\.tech$/i.test(env.DB_HOST?.trim() ?? '');
+  return enabled ? { rejectUnauthorized: true } : false;
+}
+
 /** Options de la ligne de commande TypeORM (migrations) : entités et migrations trouvées sur disque. */
 export function buildDataSourceOptions(env: NodeJS.ProcessEnv): DataSourceOptions {
   return {
@@ -31,6 +41,7 @@ export function buildDataSourceOptions(env: NodeJS.ProcessEnv): DataSourceOption
     username: env.DB_USERNAME,
     password: env.DB_PASSWORD,
     database: env.DB_NAME,
+    ssl: databaseSsl(env),
     entities: [join(currentDir, '..', 'entities', '**', '*.entity.{ts,js}')],
     migrations: [join(currentDir, 'migration', '*.{ts,js}')],
     namingStrategy: new SnakeNamingStrategy(),

@@ -8,6 +8,7 @@ import swaggerUi from 'swagger-ui-express';
 import { parse } from 'yaml';
 import { API_PREFIX } from './config/api-prefix.js';
 import { AllExceptionsFilter, validationExceptionFactory } from './exceptions/index.js';
+import { proxyClientIp } from './security/proxy-client-ip.js';
 import { ResponseInterceptor } from './interceptors/response.interceptor.js';
 
 /** Origine autorisée : une origine configurée, ou l'un de ses sous-domaines d'espace (3 à 40 caractères). */
@@ -54,6 +55,10 @@ export function configureApp(app: NestExpressApplication): void {
   if (trustProxy) {
     app.set('trust proxy', /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy);
   }
+
+  // Derrière le relais /api du frontend : adresse du visiteur transmise avec un secret partagé
+  const proxySecret = config.get<string>('PROXY_SECRET')?.trim();
+  if (proxySecret) app.use(proxyClientIp(proxySecret));
 
   app.setGlobalPrefix(API_PREFIX);
 
